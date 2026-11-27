@@ -25,6 +25,12 @@
   <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License" />
 </p>
 
+<p align="center">
+  <a href="https://github.com/colabcolibri/barao-launcher/releases">
+    <img src="https://img.shields.io/badge/Download-GitHub%20Releases-059669?style=for-the-badge&logo=github&logoColor=white" alt="Download no GitHub Releases" />
+  </a>
+</p>
+
 ---
 
 ## O Cenário Real (e a Dor)
