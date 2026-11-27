@@ -82,7 +82,7 @@ barao-launcher/
 ├── public/barao-logo.jpg         # Mascote oficial do Barão
 ├── src/
 │   ├── components/               # Componentes SRP (AppCard, LogConsole, RadarTable, AppFormModal)
-│   ├── i18n/pt-BR/launcher.js    # Textos organizados por domínio (pronto para i18n)
+│   ├── i18n/                     # Dicionários organizados por domínio (pt-BR e en-US)
 │   └── App.jsx                   # Orquestrador principal + notificações Sonner
 └── src-tauri/
     ├── capabilities/             # Permissões Tauri v2 (default + dialog nativo de pastas)
@@ -93,6 +93,7 @@ barao-launcher/
         ├── config_store.rs       # Persistência em ~/.barao-launcher/apps.json
         ├── system_ops.rs         # Scanner TCP/lsof/netstat, PGID kill, PATH e classificação
         ├── process_manager.rs    # Ciclo de vida de processos e streaming de logs
+        ├── mcp_api.rs            # Servidor HTTP REST + MCP (JSON-RPC 2.0) em 127.0.0.1:47333
         └── lib.rs                # Comandos Tauri, Tray e autoStart
 ```
 
