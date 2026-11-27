@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/barao-launcher-cover.jpg" alt="Barão Launcher — Operador Local de Apps, Portas e Serviços" width="100%" />
+  <img src="docs/barao-launcher-cover.jpg" alt="Barão Launcher — Seus mini apps locais em um só lugar" width="100%" />
 </p>
 
 <p align="center">
@@ -9,13 +9,13 @@
 <h1 align="center">Barão Launcher</h1>
 
 <p align="center">
-  <strong>Operador local de mini-apps, portas e serviços em segundo plano para macOS e Windows</strong><br />
-  Um painel único leve (~12 MB em Tauri v2 + Rust) para iniciar, monitorar, abrir e encerrar qualquer servidor local sem abrir dezenas de terminais.
+  <strong>Um painel único, leve e visual para rodar, organizar e acompanhar todos os seus mini apps locais — no macOS e no Windows.</strong><br />
+  Sem dezenas de terminais abertos, sem esquecer comandos e sem precisar transformar cada ideia em um aplicativo pesado.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Tauri-v2-FFC131?style=flat-square&logo=tauri&logoColor=black" alt="Tauri v2" />
-  <img src="https://img.shields.io/badge/Rust-1.97%2B-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust" />
+  <img src="https://img.shields.io/badge/Rust-Nativo-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/macOS_%26_Windows-Cross--Platform-10b981?style=flat-square" alt="macOS & Windows" />
   <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License" />
@@ -23,69 +23,68 @@
 
 ---
 
-## Por que o Barão Launcher existe?
+## A Visão
 
-Hoje qualquer pessoa — programador ou não — cria mini-aplicações locais em minutos (com IA, Node.js, Vite, Python, Mailpit, Docker). O problema começa no dia seguinte:
+Nunca foi tão fácil criar **pequenos aplicativos próprios** que rodam direto no seu computador — um emissor de nota fiscal, um painel financeiro, um automatizador de arquivos, um assistente pessoal.
 
-- *"Em qual pasta estava aquele app mesmo?"*
-- *"Era `pnpm start`, `npm run dev` ou `python app.py`?"*
-- *"Em qual porta ele rodava? `3333`, `5173`, `8025`?"*
-- *"Fechei o terminal sem querer e o processo ficou preso na porta como zumbi."*
+Só que, na prática, quem cria várias dessas ferramentas acaba esbarrando no mesmo problema:
+- Cada app fica em uma pasta diferente, com um comando diferente para iniciar e uma porta diferente para abrir no navegador.
+- Empacotar **cada mini app** como um aplicativo desktop separado (`.app` ou `.exe` de 100 MB+) deixa o computador pesado e difícil de manter.
+- Fechar o terminal errado deixa serviços rodando escondidos em segundo plano.
 
-Empacotar **cada mini-app** como um aplicativo desktop separado (`.app` / `.exe` de 100 MB+) gera peso, manutenção duplicada e desperdício. O **Barão Launcher** resolve isso com uma arquitetura simples: **mantenha seus apps leves como web apps locais (`127.0.0.1`) e tenha um único operador nativo para rodar, vigiar e organizar todos eles.**
-
----
-
-## Principais Recursos
-
-- **Controle Completo (`Start` / `Stop` / `Restart`):** inicie e pare qualquer comando local (`pnpm start`, `pnpm dev`, `mailpit`, `uvicorn`, etc.) em 1 clique, com suporte a **`autoStart`** ao abrir o Launcher e abertura automática da URL no navegador.
-- **Zero Processos Órfãos (`Process Group` / `PGID`):** no macOS/Linux, cada app nasce como líder de seu próprio grupo de processos (`process_group(0)`). Ao parar o app ou sair pelo Menu Bar, **toda a árvore de filhos** (`sh` → `pnpm` → `concurrently` → `node` + `vite`) é encerrada de forma limpa (`-PGID`). No Windows, encerra a árvore inteira via `taskkill /T /F`.
-- **Radar do Sistema em Tempo Real:** detecta **todas as portas TCP abertas** no sistema, agrupando processos multi-porta por PID (ex.: **Mailpit** exibindo `:8025` Web UI + `:1025` SMTP juntos), classificando stack (`Node / JS`, `Python`, `Rust`, `E-mail Local`, `Docker`, `Banco / Cache`) e modo (`dev` vs `start / bg`), com filtro para ocultar daemons do sistema operacional e botão **Salvar como App no Launcher**.
-- **Console de Logs ao Vivo:** streaming em tempo real de `stdout` e `stderr` direto na interface.
-- **Menu Bar (macOS) & System Tray (Windows):** ao fechar a janela, o Launcher continua discreto na bandeja do sistema mantendo seus serviços ativos.
-- **macOS GUI `PATH` Inteligente:** injeta automaticamente caminhos de ferramentas locais (`/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, `~/.cargo/bin`, `~/Library/pnpm`) via `zsh -lc` para que comandos instalados via Homebrew/pnpm funcionem mesmo quando o `.app` é aberto pelo Spotlight/Applications.
-- **Seletor Nativo de Pastas + UX Padrão Barão:** integração com `tauri-plugin-dialog` (Finder / Explorer), notificações **Sonner** e estrutura **i18n por domínios** (`src/i18n/pt-BR/`).
+O **Barão Launcher** resolve isso com uma ideia simples:
+**mantenha seus mini apps leves rodando localmente e use um único operador visual (~12 MB) para ligar, abrir, acompanhar e desligar todos eles.**
 
 ---
 
-## Arquitetura
+## O que ele faz na prática
+
+- **Ligar, reiniciar e desligar em 1 clique:** cadastre seus apps locais (nome, pasta, comando, porta e link) e controle tudo sem precisar abrir o terminal.
+- **Abrir direto no navegador:** assim que o app fica pronto, o Launcher abre o endereço automaticamente.
+- **Radar do Sistema em tempo real:** enxerga o que já está rodando no computador (mesmo que tenha sido iniciado por fora do Launcher), mostra em quais portas está rodando e permite abrir no navegador, salvar na sua lista ou encerrar com 1 clique.
+- **Sem processos presos em segundo plano:** quando você para um app (ou fecha o Launcher), toda a árvore de processos daquele app é encerrada junta, sem deixar processos "zumbis" ocupando portas.
+- **Logs ao vivo em um só lugar:** acompanhe as mensagens de saída e erros de cada app em tempo real.
+- **Discreto na barra do sistema:** fica no Menu Bar (macOS) ou na Bandeja do Sistema (Windows) para acesso rápido.
+
+---
+
+## Para Desenvolvedores (Arquitetura Técnica)
+
+Construído com **Tauri v2 (Rust)** no backend nativo e **React 19 + Tailwind CSS** na interface (~12 MB no bundle final):
 
 ```text
 barao-launcher/
 ├── docs/                       # Capa do README e artes de divulgação
 ├── public/barao-logo.jpg       # Mascote oficial do Barão
 ├── src/
-│   ├── i18n/pt-BR/launcher.js  # Dicionário de textos organizado por domínio
-│   └── App.jsx                 # Painel Meus Apps, Logs ao vivo e Radar do Sistema
+│   ├── i18n/pt-BR/launcher.js  # Textos organizados por domínio (pronto para i18n)
+│   └── App.jsx                 # Painel Meus Apps, Logs ao vivo, Radar e notificações Sonner
 └── src-tauri/
-    ├── capabilities/           # Permissões Tauri v2 (default + dialog)
+    ├── capabilities/           # Permissões Tauri v2 (default + dialog nativo de pastas)
     ├── icons/                  # Ícones multiplataforma (.icns, .ico, PNGs RGBA)
-    ├── tauri.conf.json         # Configuração de janela, bundle e build
-    └── src/lib.rs              # Gerenciador PGID, scanner TCP/lsof/netstat, Tray e Dialog
+    ├── tauri.conf.json         # Configuração de janela e empacotamento
+    └── src/lib.rs              # Gerenciamento por grupo de processos (PGID), scanner TCP e Tray
 ```
 
-Persistência das configurações locais em **`~/.barao-launcher/apps.json`**.
+- **Isolamento por grupo de processos (`PGID`):** no macOS/Linux cada serviço é iniciado com `process_group(0)` e encerrado via `-PGID`; no Windows via `taskkill /T /F`.
+- **macOS GUI `PATH`:** injeta caminhos comuns (`/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, `~/.cargo/bin`, `~/Library/pnpm`) via `zsh -lc` para que CLIs locais funcionem ao abrir o `.app` pelo Spotlight/Applications.
+- **Persistência:** configurações salvas localmente em `~/.barao-launcher/apps.json`.
 
 ---
 
-## Requisitos
+## Requisitos & Build
 
 - **Node.js** `>= 20` + **pnpm**
 - **Rust** (`rustc` + `cargo`)
-- **macOS** (Xcode Command Line Tools) ou **Windows** (MSVC Build Tools + WebView2)
-
----
-
-## Desenvolvimento e Build
 
 ```bash
-# 1. Instalar dependências
+# Instalar dependências
 pnpm install
 
-# 2. Rodar em modo desenvolvimento (hot-reload)
+# Rodar em desenvolvimento
 pnpm tauri:dev
 
-# 3. Gerar instalador nativo (.app/.dmg no macOS ou .exe/.msi no Windows)
+# Gerar instalador nativo (.app/.dmg no macOS ou .exe/.msi no Windows)
 pnpm tauri:build
 ```
 
