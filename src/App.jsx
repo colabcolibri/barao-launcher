@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { getVersion } from '@tauri-apps/api/app';
 import { listen } from '@tauri-apps/api/event';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { Toaster, toast } from 'sonner';
-import { Plus, RefreshCw, Radar, Cpu } from 'lucide-react';
+import { Plus, RefreshCw, Radar, Cpu, Globe, ArrowUpCircle } from 'lucide-react';
 import { AppCard } from './components/AppCard';
 import { LogConsole } from './components/LogConsole';
 import { RadarTable } from './components/RadarTable';
@@ -22,10 +23,11 @@ const EMPTY_FORM = {
 };
 
 export default function App() {
-  const { t, messages } = useI18n();
+  const { locale, setLocale, t, messages } = useI18n();
   const m = messages.launcher;
 
   const [view, setView] = useState('apps');
+  const [appVersion, setAppVersion] = useState('0.1.0');
   const [apps, setApps] = useState([]);
   const [systemServices, setSystemServices] = useState([]);
   const [radarSearch, setRadarSearch] = useState('');
@@ -57,6 +59,7 @@ export default function App() {
   }
 
   useEffect(() => {
+    getVersion().then(setAppVersion).catch(() => {});
     refresh();
     const timer = setInterval(refresh, 2500);
     let unlisten = null;
@@ -115,6 +118,27 @@ export default function App() {
   const handleOpenUrl = (url) => {
     if (url) invoke('open_app_url', { url });
   };
+
+  async function handleCheckUpdates() {
+    try {
+      const res = await fetch('https://api.github.com/repos/colabcolibri/barao-launcher/releases/latest');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const latest = String(data.tag_name || '').replace(/^v/, '');
+      if (latest && latest !== appVersion) {
+        toast.info(t('launcher.nav.newVersionAvailable', { version: `v${latest}` }), {
+          action: {
+            label: m.actions.openBrowser,
+            onClick: () => handleOpenUrl(data.html_url || 'https://github.com/colabcolibri/barao-launcher/releases')
+          }
+        });
+      } else {
+        toast.success(t('launcher.nav.upToDate', { version: `v${appVersion}` }));
+      }
+    } catch {
+      toast.error(m.nav.updateCheckError);
+    }
+  }
 
   async function handleKillSystemPid(pid) {
     try {
@@ -216,6 +240,7 @@ export default function App() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-semibold tracking-tight">{m.brand.title}</h1>
+              <span className="font-mono text-[11px] text-slate-500">v{appVersion}</span>
               <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-400">
                 {t('launcher.brand.activeCount', { count: activeCount })}
               </span>
@@ -246,6 +271,22 @@ export default function App() {
             </button>
           </div>
 
+          <button
+            type="button"
+            onClick={() => setLocale(locale === 'pt-BR' ? 'en-US' : 'pt-BR')}
+            title="PT / EN"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 cursor-pointer"
+          >
+            <Globe className="size-3.5" /> {locale === 'pt-BR' ? 'PT' : 'EN'}
+          </button>
+          <button
+            type="button"
+            onClick={handleCheckUpdates}
+            title={m.nav.checkUpdates}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 cursor-pointer"
+          >
+            <ArrowUpCircle className="size-3.5" />
+          </button>
           <button
             type="button"
             onClick={refresh}

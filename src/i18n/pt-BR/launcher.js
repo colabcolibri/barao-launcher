@@ -8,7 +8,11 @@ export const launcher = {
     apps: 'Meus Apps ({{count}})',
     radar: 'Radar do Sistema ({{count}})',
     refresh: 'Atualizar',
-    newApp: 'Novo App'
+    newApp: 'Novo App',
+    checkUpdates: 'Verificar atualização',
+    newVersionAvailable: 'Nova versão {{version}} disponível!',
+    upToDate: 'Você já está na última versão ({{version}}).',
+    updateCheckError: 'Não foi possível verificar atualizações agora.'
   },
   status: {
     runningManaged: 'Rodando (Launcher)',

@@ -58,6 +58,6 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: 'Barão Launcher ${{ github.ref_name }}'
           releaseBody: 'Instaladores nativos para macOS, Windows e Linux.'
-          releaseDraft: true
+          releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

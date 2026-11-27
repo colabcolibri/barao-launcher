@@ -6,6 +6,10 @@
   <img src="public/barao-logo.jpg" alt="Logo Barão" width="88" />
 </p>
 
+<p align="center">
+  🇧🇷 Português | 🇺🇸 <a href="README.en.md">English</a>
+</p>
+
 <h1 align="center">Barão Launcher</h1>
 
 <p align="center">
@@ -46,7 +50,24 @@ O **Barão Launcher** funciona como a **central de comando dos seus mini apps de
 - **Zero terminais abertos (mas com logs ao vivo):** acompanhe o que está acontecendo em cada app direto na interface, sem poluir a tela com janelas pretas.
 - **Radar do Sistema em tempo real:** enxerga automaticamente tudo que já está rodando no computador (mesmo o que você ligou por fora no terminal), mostra as portas ativas e deixa você abrir, salvar na lista ou encerrar na hora.
 - **Desligamento limpo (sem processos zumbis):** ao parar um app ou fechar o Launcher, toda a árvore de processos iniciada por ele é encerrada junta.
-- **Acessível para qualquer pessoa:** transforma rotinas de `cd`, `pnpm` e portas em botões claros, discretos na barra do sistema (Menu Bar no macOS / Bandeja no Windows).
+- **Acessível para qualquer pessoa:** transforma rotinas de `cd`, `pnpm` e portas em botões claros, discretos na barra do sistema (Menu Bar no macOS / Bandeja no Windows e Linux).
+- **Bilíngue (PT-BR / EN-US):** interface e documentação disponíveis em português e inglês.
+
+---
+
+## Download e Instalação
+
+Baixe o instalador para o seu sistema operacional diretamente na aba **[Releases do GitHub](https://github.com/colabcolibri/barao-launcher/releases)**:
+
+- **macOS (`.dmg`)**
+- **Windows (`.exe` / `.msi`)**
+- **Linux (`.AppImage` / `.deb`)**
+
+> **Aviso sobre assinatura digital (macOS e Windows):**  
+> Como este é um projeto open source gratuito e ainda sem certificado pago de assinatura de código (Apple Developer ID / Windows Authenticode), o sistema pode exibir um aviso na primeira execução:
+> - **macOS:** clique com o botão direito no app → **Abrir** (ou vá em *Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim*).
+> - **Windows:** na tela do *Windows SmartScreen*, clique em **Mais informações → Executar assim mesmo**.
+> - **Linux:** não exige assinatura de código; no `.AppImage`, apenas marque como executável (`chmod +x *.AppImage`) antes de abrir.
 
 ---
 
