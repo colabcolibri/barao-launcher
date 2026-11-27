@@ -1,6 +1,6 @@
 [package]
 name = "barao-launcher"
-version = "0.1.0"
+version = "0.1.1"
 description = "Barão Launcher — Gerenciador local de serviços e portas para macOS, Windows e Linux"
 authors = ["colabcolibri"]
 edition = "2021"
