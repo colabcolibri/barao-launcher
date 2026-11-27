@@ -62,7 +62,8 @@ export default function App() {
     getVersion().then(setAppVersion).catch(() => {});
     refresh();
     const timer = setInterval(refresh, 2500);
-    let unlisten = null;
+    let unlistenLogs = null;
+    let unlistenUpdates = null;
     listen('app-log', (event) => {
       const { id, line } = event.payload || {};
       if (!id) return;
@@ -72,12 +73,18 @@ export default function App() {
         )
       );
     }).then((fn) => {
-      unlisten = fn;
+      unlistenLogs = fn;
+    });
+    listen('apps-updated', () => {
+      refresh();
+    }).then((fn) => {
+      unlistenUpdates = fn;
     });
 
     return () => {
       clearInterval(timer);
-      if (unlisten) unlisten();
+      if (unlistenLogs) unlistenLogs();
+      if (unlistenUpdates) unlistenUpdates();
     };
   }, []);
 

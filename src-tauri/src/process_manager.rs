@@ -21,7 +21,7 @@ pub struct ManagedProcess {
 }
 
 pub struct LauncherState {
-    pub configs: Mutex<Vec<AppConfig>>,
+    pub configs: Arc<Mutex<Vec<AppConfig>>>,
     pub processes: Arc<Mutex<HashMap<String, ManagedProcess>>>,
     pub logs: Arc<Mutex<HashMap<String, VecDeque<String>>>>,
 }

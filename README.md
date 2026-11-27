@@ -102,6 +102,20 @@ barao-launcher/
 
 ---
 
+## API Local & MCP para Agentes de IA
+
+Enquanto o Barão Launcher estiver aberto, ele expõe uma API local em **`http://127.0.0.1:47333`** para que qualquer agente de IA ou script possa cadastrar, editar, remover, iniciar, parar e monitorar apps:
+
+- **MCP (JSON-RPC 2.0):** `POST http://127.0.0.1:47333/mcp`
+  - Ferramentas: `list_apps`, `upsert_app`, `delete_app`, `start_app`, `stop_app`, `discover_services`, `get_app_logs`
+- **REST JSON:**
+  - `GET /health`
+  - `GET /api/apps` • `POST /api/apps` • `PUT /api/apps/:id` • `DELETE /api/apps/:id`
+  - `POST /api/apps/:id/start` • `POST /api/apps/:id/stop`
+  - `GET /api/radar`
+
+---
+
 ## Requisitos & Build
 
 - **Node.js** `>= 20` + **pnpm**

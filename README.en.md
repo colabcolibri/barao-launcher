@@ -67,6 +67,20 @@ Download the installer for your OS on **[GitHub Releases](https://github.com/col
 
 ---
 
+## Local REST API & MCP for AI Agents
+
+While Barão Launcher is running, it exposes a local-only API on **`http://127.0.0.1:47333`** so AI agents and scripts can register, edit, remove, start, stop, and inspect apps:
+
+- **MCP (JSON-RPC 2.0):** `POST http://127.0.0.1:47333/mcp`
+  - Tools: `list_apps`, `upsert_app`, `delete_app`, `start_app`, `stop_app`, `discover_services`, `get_app_logs`
+- **REST JSON:**
+  - `GET /health`
+  - `GET /api/apps` • `POST /api/apps` • `PUT /api/apps/:id` • `DELETE /api/apps/:id`
+  - `POST /api/apps/:id/start` • `POST /api/apps/:id/stop`
+  - `GET /api/radar`
+
+---
+
 ## For Developers (Build from Source)
 
 - **Node.js** `>= 20` + **pnpm**

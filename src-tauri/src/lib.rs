@@ -1,9 +1,11 @@
 mod config_store;
+mod mcp_api;
 mod models;
 mod process_manager;
 mod system_ops;
 
 use config_store::{load_configs, save_configs};
+use mcp_api::{start_local_api_server, ApiContext};
 use models::{AppConfig, AppStatus, DiscoveredService};
 use process_manager::{push_log, spawn_managed_app, stop_all_managed, LauncherState};
 use std::collections::HashMap;
@@ -222,16 +224,18 @@ fn clear_app_logs(state: State<LauncherState>, id: String) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let initial_configs = load_configs();
+    let configs = Arc::new(Mutex::new(initial_configs.clone()));
     let processes = Arc::new(Mutex::new(HashMap::new()));
     let logs = Arc::new(Mutex::new(HashMap::new()));
 
     let state = LauncherState {
-        configs: Mutex::new(initial_configs.clone()),
+        configs: Arc::clone(&configs),
         processes: Arc::clone(&processes),
         logs: Arc::clone(&logs),
     };
 
     let processes_for_tray = Arc::clone(&processes);
+    let configs_for_api = Arc::clone(&configs);
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -284,6 +288,13 @@ pub fn run() {
             let _ = tray.build(app)?;
 
             let handle = app.handle().clone();
+            start_local_api_server(ApiContext {
+                app_handle: handle.clone(),
+                configs: Arc::clone(&configs_for_api),
+                processes: Arc::clone(&processes),
+                logs: Arc::clone(&logs),
+            });
+
             for cfg in initial_configs.iter().filter(|c| c.auto_start) {
                 let _ = spawn_managed_app(&handle, &initial_configs, &processes, &logs, &cfg.id);
             }
