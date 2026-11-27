@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Barão Launcher — Gerenciador local de serviços, portas e logs para macOS e Windows",
+  "description": "Barão Launcher — Gerenciador local de serviços, portas e logs para macOS, Windows e Linux",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1420",
     "build": "vite build",

@@ -9,7 +9,7 @@
 <h1 align="center">Barão Launcher</h1>
 
 <p align="center">
-  <strong>O painel único para ligar, organizar e acompanhar todos os seus mini apps locais que rodam no navegador — no macOS e no Windows.</strong><br />
+  <strong>O painel único para ligar, organizar e acompanhar todos os seus mini apps locais que rodam no navegador — no macOS, Windows e Linux.</strong><br />
   Chega de abrir um terminal para cada ferramenta, decorar comandos (`pnpm start`, `pnpm dev`, `python...`) ou caçar em qual porta cada app está rodando.
 </p>
 
@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/Tauri-v2-FFC131?style=flat-square&logo=tauri&logoColor=black" alt="Tauri v2" />
   <img src="https://img.shields.io/badge/Rust-Nativo-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
-  <img src="https://img.shields.io/badge/macOS_%26_Windows-Cross--Platform-10b981?style=flat-square" alt="macOS & Windows" />
+  <img src="https://img.shields.io/badge/macOS_%7C_Windows_%7C_Linux-Cross--Platform-10b981?style=flat-square" alt="macOS | Windows | Linux" />
   <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License" />
 </p>
 
@@ -56,20 +56,27 @@ Construído com **Tauri v2 (Rust)** no backend nativo e **React 19 + Tailwind CS
 
 ```text
 barao-launcher/
-├── docs/                       # Capa do README e artes de divulgação
-├── public/barao-logo.jpg       # Mascote oficial do Barão
+├── .github/workflows/release.yml # Build multiplataforma (macOS, Windows e Linux)
+├── docs/                         # Capa do README e artes de divulgação
+├── public/barao-logo.jpg         # Mascote oficial do Barão
 ├── src/
-│   ├── i18n/pt-BR/launcher.js  # Textos organizados por domínio (pronto para i18n)
-│   └── App.jsx                 # Painel Meus Apps, Logs ao vivo, Radar e notificações Sonner
+│   ├── components/               # Componentes SRP (AppCard, LogConsole, RadarTable, AppFormModal)
+│   ├── i18n/pt-BR/launcher.js    # Textos organizados por domínio (pronto para i18n)
+│   └── App.jsx                   # Orquestrador principal + notificações Sonner
 └── src-tauri/
-    ├── capabilities/           # Permissões Tauri v2 (default + dialog nativo de pastas)
-    ├── icons/                  # Ícones multiplataforma (.icns, .ico, PNGs RGBA)
-    ├── tauri.conf.json         # Configuração de janela e empacotamento
-    └── src/lib.rs              # Gerenciamento por grupo de processos (PGID), scanner TCP e Tray
+    ├── capabilities/             # Permissões Tauri v2 (default + dialog nativo de pastas)
+    ├── icons/                    # Ícones multiplataforma (.icns, .ico, PNGs RGBA)
+    ├── tauri.conf.json           # Configuração de janela e empacotamento
+    └── src/
+        ├── models.rs             # Structs compartilhadas (AppConfig, AppStatus, DiscoveredService)
+        ├── config_store.rs       # Persistência em ~/.barao-launcher/apps.json
+        ├── system_ops.rs         # Scanner TCP/lsof/netstat, PGID kill, PATH e classificação
+        ├── process_manager.rs    # Ciclo de vida de processos e streaming de logs
+        └── lib.rs                # Comandos Tauri, Tray e autoStart
 ```
 
 - **Isolamento por grupo de processos (`PGID`):** no macOS/Linux cada serviço é iniciado com `process_group(0)` e encerrado via `-PGID`; no Windows via `taskkill /T /F`.
-- **macOS GUI `PATH`:** injeta caminhos comuns (`/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, `~/.cargo/bin`, `~/Library/pnpm`) via `zsh -lc` para que CLIs locais funcionem ao abrir o `.app` pelo Spotlight/Applications.
+- **macOS & Linux GUI `PATH`:** injeta caminhos comuns (`/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, `~/.cargo/bin`, `~/Library/pnpm`) via `zsh -lc` (macOS) ou `sh -lc` (Linux).
 - **Persistência:** configurações salvas localmente em `~/.barao-launcher/apps.json`.
 
 ---
@@ -78,6 +85,7 @@ barao-launcher/
 
 - **Node.js** `>= 20` + **pnpm**
 - **Rust** (`rustc` + `cargo`)
+- **macOS** (Xcode Command Line Tools), **Windows** (MSVC Build Tools + WebView2) ou **Linux** (`libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `patchelf`, `lsof`)
 
 ```bash
 # Instalar dependências
@@ -86,7 +94,7 @@ pnpm install
 # Rodar em desenvolvimento
 pnpm tauri:dev
 
-# Gerar instalador nativo (.app/.dmg no macOS ou .exe/.msi no Windows)
+# Gerar instalador nativo (.dmg no macOS, .exe/.msi no Windows, .deb/.AppImage no Linux)
 pnpm tauri:build
 ```
 
