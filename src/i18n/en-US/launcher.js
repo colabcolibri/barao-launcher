@@ -9,6 +9,7 @@ export const launcher = {
     radar: 'System Radar ({{count}})',
     refresh: 'Refresh',
     newApp: 'New App',
+    apiMcp: 'API / MCP',
     checkUpdates: 'Check updates',
     newVersionAvailable: 'New version {{version}} available!',
     upToDate: 'You are on the latest version ({{version}}).',
@@ -71,5 +72,21 @@ export const launcher = {
     saved: 'App "{{name}}" saved!',
     deleted: 'App removed.',
     killedPid: 'Process PID {{pid}} terminated.'
+  },
+  apiModal: {
+    title: 'Local API & MCP Server',
+    subtitle: 'Connect AI agents (Cursor, Claude, Antigravity) or local scripts to register, edit, start, and monitor your apps.',
+    tabMcp: 'MCP (AI Agents)',
+    tabRest: 'REST API',
+    endpointLabel: 'MCP Endpoint (JSON-RPC 2.0 over HTTP)',
+    mcpConfigLabel: 'Ready-to-use config (paste into your MCP client)',
+    toolsLabel: 'Available MCP tools',
+    baseUrlLabel: 'Local API base URL',
+    curlExampleLabel: 'Quick example (curl)',
+    routesLabel: 'Available routes',
+    copy: 'Copy',
+    copied: 'Copied to clipboard!',
+    localOnlyNote: 'Binds to 127.0.0.1 only (local machine access).',
+    close: 'Close'
   }
 };

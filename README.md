@@ -61,6 +61,23 @@ O **Barão Launcher** funciona como a **central de comando dos seus mini apps de
 
 ---
 
+## Na Prática
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Meus Apps + Logs ao vivo</strong><br />
+      <img src="docs/screenshot-apps.png" alt="Barão Launcher — Meus Apps e Logs ao vivo" width="100%" />
+    </td>
+    <td width="50%" align="center">
+      <strong>Radar do Sistema em tempo real</strong><br />
+      <img src="docs/screenshot-radar.png" alt="Barão Launcher — Radar do Sistema" width="100%" />
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Download e Instalação
 
 Baixe o instalador para o seu sistema operacional diretamente na aba **[Releases do GitHub](https://github.com/colabcolibri/barao-launcher/releases)**:

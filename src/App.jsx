@@ -4,11 +4,12 @@ import { getVersion } from '@tauri-apps/api/app';
 import { listen } from '@tauri-apps/api/event';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { Toaster, toast } from 'sonner';
-import { Plus, RefreshCw, Radar, Cpu, Globe, ArrowUpCircle } from 'lucide-react';
+import { Plus, RefreshCw, Radar, Cpu, Globe, ArrowUpCircle, Plug } from 'lucide-react';
 import { AppCard } from './components/AppCard';
 import { LogConsole } from './components/LogConsole';
 import { RadarTable } from './components/RadarTable';
 import { AppFormModal } from './components/AppFormModal';
+import { ApiMcpModal } from './components/ApiMcpModal';
 import { useI18n } from './i18n';
 
 const EMPTY_FORM = {
@@ -35,6 +36,7 @@ export default function App() {
   const [selectedLogId, setSelectedLogId] = useState(null);
   const selectedLogIdRef = useRef(null);
   const [showForm, setShowForm] = useState(false);
+  const [showApiModal, setShowApiModal] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [busyId, setBusyId] = useState(null);
 
@@ -288,6 +290,14 @@ export default function App() {
           </button>
           <button
             type="button"
+            onClick={() => setShowApiModal(true)}
+            title={m.nav.apiMcp}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 cursor-pointer"
+          >
+            <Plug className="size-3.5 text-emerald-400" /> {m.nav.apiMcp}
+          </button>
+          <button
+            type="button"
             onClick={handleCheckUpdates}
             title={m.nav.checkUpdates}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 cursor-pointer"
@@ -367,6 +377,12 @@ export default function App() {
         onPickFolder={handlePickFolder}
         onClose={() => setShowForm(false)}
         onSubmit={handleSaveForm}
+        messages={m}
+      />
+
+      <ApiMcpModal
+        open={showApiModal}
+        onClose={() => setShowApiModal(false)}
         messages={m}
       />
 

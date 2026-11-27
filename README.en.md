@@ -57,6 +57,23 @@ Before long, you have half a dozen terminal windows open, forget which folder ho
 
 ---
 
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>My Apps + Live Logs</strong><br />
+      <img src="docs/screenshot-apps.png" alt="Barão Launcher — My Apps and Live Logs" width="100%" />
+    </td>
+    <td width="50%" align="center">
+      <strong>Real-time System Radar</strong><br />
+      <img src="docs/screenshot-radar.png" alt="Barão Launcher — System Radar" width="100%" />
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Download & Installation
 
 Download the installer for your OS on **[GitHub Releases](https://github.com/colabcolibri/barao-launcher/releases)**:

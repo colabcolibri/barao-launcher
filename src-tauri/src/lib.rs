@@ -245,7 +245,11 @@ pub fn run() {
             let quit_i = MenuItem::with_id(app, "quit", "Sair (Encerrar Apps)", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show_i, &quit_i])?;
 
+            #[cfg(target_os = "macos")]
+            let icon = Some(tauri::include_image!("icons/tray-icon.png"));
+            #[cfg(not(target_os = "macos"))]
             let icon = app.default_window_icon().cloned();
+
             let procs_quit = Arc::clone(&processes_for_tray);
             let mut tray = TrayIconBuilder::new()
                 .menu(&menu)
@@ -284,6 +288,10 @@ pub fn run() {
 
             if let Some(ic) = icon {
                 tray = tray.icon(ic);
+            }
+            #[cfg(target_os = "macos")]
+            {
+                tray = tray.icon_as_template(true);
             }
             let _ = tray.build(app)?;
 
