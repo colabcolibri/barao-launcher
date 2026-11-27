@@ -9,8 +9,8 @@
 <h1 align="center">Barão Launcher</h1>
 
 <p align="center">
-  <strong>Um painel único, leve e visual para rodar, organizar e acompanhar todos os seus mini apps locais — no macOS e no Windows.</strong><br />
-  Sem dezenas de terminais abertos, sem esquecer comandos e sem precisar transformar cada ideia em um aplicativo pesado.
+  <strong>O painel único para ligar, organizar e acompanhar todos os seus mini apps locais que rodam no navegador — no macOS e no Windows.</strong><br />
+  Chega de abrir um terminal para cada ferramenta, decorar comandos (`pnpm start`, `pnpm dev`, `python...`) ou caçar em qual porta cada app está rodando.
 </p>
 
 <p align="center">
@@ -23,28 +23,30 @@
 
 ---
 
-## A Visão
+## O Cenário Real (e a Dor)
 
-Nunca foi tão fácil criar **pequenos aplicativos próprios** que rodam direto no seu computador — um emissor de nota fiscal, um painel financeiro, um automatizador de arquivos, um assistente pessoal.
+Hoje, a maioria dos **mini apps pessoais e ferramentas sob medida** nasce como aplicação web local — feita para abrir direto no seu **navegador** (`http://127.0.0.1:3333`, `localhost:5173`, `localhost:8000`...).
 
-Só que, na prática, quem cria várias dessas ferramentas acaba esbarrando no mesmo problema:
-- Cada app fica em uma pasta diferente, com um comando diferente para iniciar e uma porta diferente para abrir no navegador.
-- Empacotar **cada mini app** como um aplicativo desktop separado (`.app` ou `.exe` de 100 MB+) deixa o computador pesado e difícil de manter.
-- Fechar o terminal errado deixa serviços rodando escondidos em segundo plano.
+Isso é ótimo porque é leve e rápido de construir. Mas, no dia a dia, a rotina vira um quebra-cabeça:
 
-O **Barão Launcher** resolve isso com uma ideia simples:
-**mantenha seus mini apps leves rodando localmente e use um único operador visual (~12 MB) para ligar, abrir, acompanhar e desligar todos eles.**
+- `cd ~/projetos/app-a` → `pnpm start` → abre na **porta 3333**
+- `cd ~/projetos/app-b` → `pnpm dev` → abre na **porta 5173**
+- `cd ~/projetos/app-c` → `python app.py` → abre na **porta 8000**
+
+No fim, você se pega com várias janelas de terminal abertas, esquecendo onde salvou cada ferramenta, qual comando liga qual projeto e se fechou o terminal errado deixando um processo preso na porta.
 
 ---
 
-## O que ele faz na prática
+## O Valor do Barão Launcher
 
-- **Ligar, reiniciar e desligar em 1 clique:** cadastre seus apps locais (nome, pasta, comando, porta e link) e controle tudo sem precisar abrir o terminal.
-- **Abrir direto no navegador:** assim que o app fica pronto, o Launcher abre o endereço automaticamente.
-- **Radar do Sistema em tempo real:** enxerga o que já está rodando no computador (mesmo que tenha sido iniciado por fora do Launcher), mostra em quais portas está rodando e permite abrir no navegador, salvar na sua lista ou encerrar com 1 clique.
-- **Sem processos presos em segundo plano:** quando você para um app (ou fecha o Launcher), toda a árvore de processos daquele app é encerrada junta, sem deixar processos "zumbis" ocupando portas.
-- **Logs ao vivo em um só lugar:** acompanhe as mensagens de saída e erros de cada app em tempo real.
-- **Discreto na barra do sistema:** fica no Menu Bar (macOS) ou na Bandeja do Sistema (Windows) para acesso rápido.
+O **Barão Launcher** funciona como a **central de comando dos seus mini apps de navegador**:
+
+- **Um lugar só para tudo:** cadastre cada ferramenta uma única vez (nome, pasta, comando, porta e endereço) e ligue, reinicie ou desligue em **1 clique**.
+- **Abre direto no navegador:** ligou o app, o Launcher espera a porta responder e já abre a página certa para você.
+- **Zero terminais abertos (mas com logs ao vivo):** acompanhe o que está acontecendo em cada app direto na interface, sem poluir a tela com janelas pretas.
+- **Radar do Sistema em tempo real:** enxerga automaticamente tudo que já está rodando no computador (mesmo o que você ligou por fora no terminal), mostra as portas ativas e deixa você abrir, salvar na lista ou encerrar na hora.
+- **Desligamento limpo (sem processos zumbis):** ao parar um app ou fechar o Launcher, toda a árvore de processos iniciada por ele é encerrada junta.
+- **Acessível para qualquer pessoa:** transforma rotinas de `cd`, `pnpm` e portas em botões claros, discretos na barra do sistema (Menu Bar no macOS / Bandeja no Windows).
 
 ---
 
