@@ -1,0 +1,157 @@
+import { useCallback, useEffect, useState } from 'react';
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { toast } from 'sonner';
+
+/**
+ * Manages registered launcher apps, system radar services, and real-time log streaming.
+ */
+export function useLauncherApps({ t, messages }) {
+  const [apps, setApps] = useState([]);
+  const [systemServices, setSystemServices] = useState([]);
+  const [busyId, setBusyId] = useState(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const [list, discovered] = await Promise.all([
+        invoke('get_apps_status'),
+        invoke('discover_running_services')
+      ]);
+      setApps(list);
+      setSystemServices(discovered);
+    } catch (err) {
+      toast.error(String(err));
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+    const timer = setInterval(refresh, 2500);
+    let unlistenLogs = null;
+    let unlistenUpdates = null;
+
+    listen('app-log', (event) => {
+      const { id, line } = event.payload || {};
+      if (!id) return;
+      setApps((prev) =>
+        prev.map((a) =>
+          a.id === id ? { ...a, logs: [...(a.logs || []).slice(-299), line] } : a
+        )
+      );
+    }).then((fn) => {
+      unlistenLogs = fn;
+    });
+
+    listen('apps-updated', () => {
+      refresh();
+    }).then((fn) => {
+      unlistenUpdates = fn;
+    });
+
+    return () => {
+      clearInterval(timer);
+      if (unlistenLogs) unlistenLogs();
+      if (unlistenUpdates) unlistenUpdates();
+    };
+  }, [refresh]);
+
+  const runAppAction = useCallback(
+    async (appId, fn) => {
+      setBusyId(appId);
+      try {
+        await fn();
+        await refresh();
+      } catch (err) {
+        toast.error(String(err));
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [refresh]
+  );
+
+  const startApp = useCallback(
+    (app) =>
+      runAppAction(app.id, async () => {
+        await invoke('start_app', { id: app.id });
+        toast.success(t('launcher.toasts.started', { name: app.name }));
+      }),
+    [runAppAction, t]
+  );
+
+  const stopApp = useCallback(
+    (app) =>
+      runAppAction(app.id, async () => {
+        await invoke('stop_app', { id: app.id });
+        toast.info(t('launcher.toasts.stopped', { name: app.name }));
+      }),
+    [runAppAction, t]
+  );
+
+  const restartApp = useCallback(
+    (app) =>
+      runAppAction(app.id, async () => {
+        await invoke('stop_app', { id: app.id });
+        await new Promise((r) => setTimeout(r, 400));
+        await invoke('start_app', { id: app.id });
+        toast.success(t('launcher.toasts.restarted', { name: app.name }));
+      }),
+    [runAppAction, t]
+  );
+
+  const saveApp = useCallback(
+    async (payload) => {
+      await invoke('save_app_config', { config: payload });
+      toast.success(t('launcher.toasts.saved', { name: payload.name }));
+      await refresh();
+    },
+    [refresh, t]
+  );
+
+  const deleteApp = useCallback(
+    async (id) => {
+      await invoke('delete_app_config', { id });
+      toast.info(messages.toasts.deleted);
+      await refresh();
+    },
+    [messages.toasts.deleted, refresh]
+  );
+
+  const clearLogs = useCallback(async (id) => {
+    await invoke('clear_app_logs', { id });
+    setApps((prev) => prev.map((a) => (a.id === id ? { ...a, logs: [] } : a)));
+  }, []);
+
+  const killSystemPid = useCallback(
+    async (pid) => {
+      try {
+        await invoke('kill_system_pid', { pid });
+        toast.info(t('launcher.toasts.killedPid', { pid }));
+        await new Promise((r) => setTimeout(r, 250));
+        await refresh();
+      } catch (err) {
+        toast.error(String(err));
+      }
+    },
+    [refresh, t]
+  );
+
+  const openUrl = useCallback((url) => {
+    if (url) invoke('open_app_url', { url });
+  }, []);
+
+  return {
+    apps,
+    systemServices,
+    busyId,
+    refresh,
+    startApp,
+    stopApp,
+    restartApp,
+    saveApp,
+    deleteApp,
+    clearLogs,
+    killSystemPid,
+    openUrl
+  };
+}

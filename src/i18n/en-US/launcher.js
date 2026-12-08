@@ -13,7 +13,25 @@ export const launcher = {
     checkUpdates: 'Check updates',
     newVersionAvailable: 'New version {{version}} available!',
     upToDate: 'You are on the latest version ({{version}}).',
-    updateCheckError: 'Could not check for updates right now.'
+    updateCheckError: 'Could not check for updates right now.',
+    keepAwakeOn: 'Keep Awake',
+    keepAwakeOff: 'Keep Awake',
+    keepAwakeTooltipOn: 'Caffeinate active — click to configure or turn off',
+    keepAwakeTooltipOff: 'Keep Awake (caffeinate) — configure and enable',
+    keepAwake: {
+      title: 'Keep Awake (Caffeinate)',
+      on: 'Active',
+      off: 'Off',
+      modeLabel: 'Protection mode',
+      modeDisplay: 'Display Only (-d)',
+      modeDisplayDesc: 'Prevents the display from dimming or sleeping on idle.',
+      modeSystem: 'Display + System (-di)',
+      modeSystemDesc: 'Prevents both display and Mac sleep (great for builds and servers).',
+      durationLabel: 'Duration',
+      indefinite: 'Indefinite',
+      howItWorksTitle: 'How it works',
+      howItWorks: 'Uses native macOS caffeinate to hold a power assertion without jiggling the mouse or simulating keys. Automatically stops when Barão quits or the timer expires.'
+    }
   },
   status: {
     runningManaged: 'Running (Launcher)',
@@ -28,6 +46,7 @@ export const launcher = {
     edit: 'Edit',
     remove: 'Remove',
     clearLogs: 'Clear',
+    closeLogs: 'Close logs',
     saveAsApp: 'Save as App in Launcher',
     killPid: 'Terminate PID {{pid}}',
     chooseFolder: 'Browse'
@@ -71,7 +90,9 @@ export const launcher = {
     restarted: '{{name}} restarted!',
     saved: 'App "{{name}}" saved!',
     deleted: 'App removed.',
-    killedPid: 'Process PID {{pid}} terminated.'
+    killedPid: 'Process PID {{pid}} terminated.',
+    keepAwakeOn: 'Keep Awake enabled — display sleep prevented.',
+    keepAwakeOff: 'Keep Awake disabled.'
   },
   apiModal: {
     title: 'Local API & MCP Server',

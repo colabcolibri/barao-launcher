@@ -13,7 +13,25 @@ export const launcher = {
     checkUpdates: 'Verificar atualização',
     newVersionAvailable: 'Nova versão {{version}} disponível!',
     upToDate: 'Você já está na última versão ({{version}}).',
-    updateCheckError: 'Não foi possível verificar atualizações agora.'
+    updateCheckError: 'Não foi possível verificar atualizações agora.',
+    keepAwakeOn: 'Tela Ativa',
+    keepAwakeOff: 'Tela Ativa',
+    keepAwakeTooltipOn: 'Caffeinate ativo — clique para configurar ou desligar',
+    keepAwakeTooltipOff: 'Keep Awake (caffeinate) — configurar e ativar',
+    keepAwake: {
+      title: 'Keep Awake (Caffeinate)',
+      on: 'Ativo',
+      off: 'Desligado',
+      modeLabel: 'Modo de proteção',
+      modeDisplay: 'Só Tela (-d)',
+      modeDisplayDesc: 'Impede o monitor de apagar ou bloquear por inatividade.',
+      modeSystem: 'Tela + Sistema (-di)',
+      modeSystemDesc: 'Impede a tela e o Mac de dormirem (ideal para builds e servidores).',
+      durationLabel: 'Duração',
+      indefinite: 'Indefinido',
+      howItWorksTitle: 'Como funciona',
+      howItWorks: 'Usa o comando nativo caffeinate do macOS para manter uma power assertion ativa sem mexer no mouse ou simular teclas. Encerra automaticamente ao fechar o Barão ou quando o timer acabar.'
+    }
   },
   status: {
     runningManaged: 'Rodando (Launcher)',
@@ -28,6 +46,7 @@ export const launcher = {
     edit: 'Editar',
     remove: 'Remover',
     clearLogs: 'Limpar',
+    closeLogs: 'Fechar logs',
     saveAsApp: 'Salvar como App no Launcher',
     killPid: 'Encerrar PID {{pid}}',
     chooseFolder: 'Pasta'
@@ -71,7 +90,9 @@ export const launcher = {
     restarted: '{{name}} reiniciado!',
     saved: 'App "{{name}}" salvo!',
     deleted: 'App removido.',
-    killedPid: 'Processo PID {{pid}} encerrado.'
+    killedPid: 'Processo PID {{pid}} encerrado.',
+    keepAwakeOn: 'Keep Awake ativado — a tela não entrará em descanso.',
+    keepAwakeOff: 'Keep Awake desativado.'
   },
   apiModal: {
     title: 'API Local & Servidor MCP',

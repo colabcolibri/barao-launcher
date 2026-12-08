@@ -1,9 +1,11 @@
+mod caffeinate;
 mod config_store;
 mod mcp_api;
 mod models;
 mod process_manager;
 mod system_ops;
 
+use caffeinate::{CaffeinateManager, CaffeinateState, KeepAwakeMode, KeepAwakeStatus};
 use config_store::{load_configs, save_configs};
 use mcp_api::{start_local_api_server, ApiContext};
 use models::{AppConfig, AppStatus, DiscoveredService};
@@ -16,7 +18,35 @@ use system_ops::{
 };
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, State, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, State, WindowEvent, Wry};
+
+struct CaffeinateMenuHandle(Arc<Mutex<Option<MenuItem<Wry>>>>);
+
+fn caffeinate_menu_label(status: &KeepAwakeStatus) -> String {
+    if !status.active {
+        return "Keep Awake (Caffeinate): OFF".to_string();
+    }
+    let mode_label = if status.mode == "display" {
+        "Só Tela"
+    } else {
+        "Tela + Sistema"
+    };
+    match status.duration_minutes {
+        Some(mins) => format!("Keep Awake: ON ({mode_label} • {mins}m) ✓"),
+        None => format!("Keep Awake: ON ({mode_label}) ✓"),
+    }
+}
+
+fn sync_caffeinate_ui(
+    app_handle: &AppHandle,
+    menu_handle: &Option<MenuItem<Wry>>,
+    status: &KeepAwakeStatus,
+) {
+    if let Some(item) = menu_handle {
+        let _ = item.set_text(caffeinate_menu_label(status));
+    }
+    let _ = app_handle.emit("caffeinate-changed", status);
+}
 
 #[tauri::command]
 fn discover_running_services(state: State<LauncherState>) -> Vec<DiscoveredService> {
@@ -221,6 +251,38 @@ fn clear_app_logs(state: State<LauncherState>, id: String) {
     }
 }
 
+#[tauri::command]
+fn get_caffeinate_status(state: State<CaffeinateState>) -> KeepAwakeStatus {
+    state
+        .lock()
+        .map(|mut mgr| mgr.status())
+        .unwrap_or(KeepAwakeStatus {
+            active: false,
+            mode: "system".to_string(),
+            duration_minutes: None,
+            expires_at: None,
+        })
+}
+
+#[tauri::command]
+fn set_caffeinate_enabled(
+    app_handle: AppHandle,
+    state: State<CaffeinateState>,
+    menu_state: State<CaffeinateMenuHandle>,
+    enabled: bool,
+    mode: Option<String>,
+    duration_minutes: Option<u64>,
+) -> Result<KeepAwakeStatus, String> {
+    let status = {
+        let mut mgr = state.lock().map_err(|e| e.to_string())?;
+        let parsed_mode = mode.as_deref().map(|m| KeepAwakeMode::from_str(Some(m)));
+        mgr.configure(enabled, parsed_mode, duration_minutes)?
+    };
+    let menu_item = menu_state.0.lock().ok().and_then(|g| g.clone());
+    sync_caffeinate_ui(&app_handle, &menu_item, &status);
+    Ok(status)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let initial_configs = load_configs();
@@ -233,17 +295,39 @@ pub fn run() {
         processes: Arc::clone(&processes),
         logs: Arc::clone(&logs),
     };
+    let caffeinate_state: CaffeinateState = Arc::new(Mutex::new(CaffeinateManager::new()));
+    let caffeinate_menu_handle = Arc::new(Mutex::new(None));
 
     let processes_for_tray = Arc::clone(&processes);
     let configs_for_api = Arc::clone(&configs);
+    let caffeinate_for_tray = Arc::clone(&caffeinate_state);
+    let caffeinate_menu_for_setup = Arc::clone(&caffeinate_menu_handle);
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(state)
+        .manage(caffeinate_state)
+        .manage(CaffeinateMenuHandle(caffeinate_menu_handle))
         .setup(move |app| {
             let show_i = MenuItem::with_id(app, "show", "Abrir Barão Launcher", true, None::<&str>)?;
+            let initial_caff = KeepAwakeStatus {
+                active: false,
+                mode: "system".to_string(),
+                duration_minutes: None,
+                expires_at: None,
+            };
+            let caff_i = MenuItem::with_id(
+                app,
+                "caffeinate",
+                caffeinate_menu_label(&initial_caff),
+                true,
+                None::<&str>,
+            )?;
+            if let Ok(mut guard) = caffeinate_menu_for_setup.lock() {
+                *guard = Some(caff_i.clone());
+            }
             let quit_i = MenuItem::with_id(app, "quit", "Sair (Encerrar Apps)", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show_i, &quit_i])?;
+            let menu = Menu::with_items(app, &[&show_i, &caff_i, &quit_i])?;
 
             #[cfg(target_os = "macos")]
             let icon = Some(tauri::include_image!("icons/tray-icon.png"));
@@ -251,6 +335,8 @@ pub fn run() {
             let icon = app.default_window_icon().cloned();
 
             let procs_quit = Arc::clone(&processes_for_tray);
+            let caff_tray_click = Arc::clone(&caffeinate_for_tray);
+            let caff_menu_click = Some(caff_i.clone());
             let mut tray = TrayIconBuilder::new()
                 .menu(&menu)
                 .show_menu_on_left_click(false)
@@ -261,7 +347,17 @@ pub fn run() {
                             let _ = win.set_focus();
                         }
                     }
+                    "caffeinate" => {
+                        if let Ok(mut mgr) = caff_tray_click.lock() {
+                            if let Ok(status) = mgr.toggle() {
+                                sync_caffeinate_ui(app, &caff_menu_click, &status);
+                            }
+                        }
+                    }
                     "quit" => {
+                        if let Ok(mut mgr) = caff_tray_click.lock() {
+                            mgr.stop();
+                        }
                         stop_all_managed(&procs_quit);
                         app.exit(0);
                     }
@@ -324,7 +420,9 @@ pub fn run() {
             start_app,
             stop_app,
             open_app_url,
-            clear_app_logs
+            clear_app_logs,
+            get_caffeinate_status,
+            set_caffeinate_enabled
         ])
         .run(tauri::generate_context!())
         .expect("Erro ao iniciar Barão Launcher");
