@@ -156,7 +156,7 @@ export default function App() {
   const selectedApp = apps.find((a) => a.id === selectedLogId) || null;
 
   return (
-    <div className="flex h-screen flex-col bg-slate-950 text-slate-100">
+    <div className="flex h-screen flex-col overflow-x-hidden bg-slate-950 text-slate-100">
       <Header
         appVersion={appVersion}
         activeCount={activeCount}

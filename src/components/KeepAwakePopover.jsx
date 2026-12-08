@@ -9,23 +9,30 @@ const DURATION_OPTIONS = [
   { value: 240, label: '4h' }
 ];
 
-function formatRemaining(expiresAt) {
+function formatCountdown(expiresAt, nowSecs) {
   if (!expiresAt) return null;
-  const diffSecs = Math.max(0, expiresAt - Math.floor(Date.now() / 1000));
-  const mins = Math.ceil(diffSecs / 60);
-  if (mins >= 60) {
-    const h = Math.floor(mins / 60);
-    const m = mins % 60;
-    return m > 0 ? `${h}h${m}m` : `${h}h`;
-  }
-  return `${mins}m`;
+  const remaining = Math.max(0, expiresAt - nowSecs);
+  const hours = Math.floor(remaining / 3600);
+  const mins = Math.floor((remaining % 3600) / 60);
+  const secs = remaining % 60;
+  const pad = (n) => String(n).padStart(2, '0');
+  return hours > 0 ? `${hours}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
 }
 
 export function KeepAwakePopover({ status, busy, onConfigure, messages }) {
   const [open, setOpen] = useState(false);
+  const [nowSecs, setNowSecs] = useState(() => Math.floor(Date.now() / 1000));
   const containerRef = useRef(null);
   const ka = messages.nav.keepAwake;
-  const remaining = status.active ? formatRemaining(status.expiresAt) : null;
+
+  useEffect(() => {
+    if (!status.active || !status.expiresAt) return undefined;
+    setNowSecs(Math.floor(Date.now() / 1000));
+    const timer = setInterval(() => {
+      setNowSecs(Math.floor(Date.now() / 1000));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [status.active, status.expiresAt]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -38,46 +45,50 @@ export function KeepAwakePopover({ status, busy, onConfigure, messages }) {
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [open]);
 
+  const countdown = status.active ? formatCountdown(status.expiresAt, nowSecs) : null;
+
   const handleModeSelect = (mode) => {
     onConfigure(
-      { enabled: status.active ? true : false, mode, durationMinutes: status.durationMinutes },
+      { enabled: status.active, mode, durationMinutes: status.durationMinutes },
       !status.active
     );
   };
 
   const handleDurationSelect = (durationMinutes) => {
     onConfigure(
-      { enabled: status.active ? true : false, mode: status.mode, durationMinutes },
+      { enabled: status.active, mode: status.mode, durationMinutes },
       !status.active
     );
   };
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative shrink-0">
       <button
         type="button"
         disabled={busy}
         onClick={() => setOpen((v) => !v)}
         title={status.active ? messages.nav.keepAwakeTooltipOn : messages.nav.keepAwakeTooltipOff}
-        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+        className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 ${
           status.active
             ? 'border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/20'
             : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
         }`}
       >
-        <Coffee className={`size-3.5 ${status.active ? 'text-amber-400' : ''}`} />
+        <Coffee className={`size-3.5 shrink-0 ${status.active ? 'text-amber-400' : ''}`} />
         <span>{status.active ? messages.nav.keepAwakeOn : messages.nav.keepAwakeOff}</span>
-        {remaining && (
-          <span className="rounded bg-amber-500/20 px-1 py-0.2 font-mono text-[10px] text-amber-300">
-            {remaining}
+        {countdown && (
+          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-amber-200">
+            {countdown}
           </span>
         )}
-        {status.active && <span className="size-1.5 rounded-full bg-amber-400 animate-pulse" />}
-        <ChevronDown className="size-3 opacity-70" />
+        {status.active && !countdown && (
+          <span className="size-1.5 rounded-full bg-amber-400 animate-pulse" />
+        )}
+        <ChevronDown className="size-3 shrink-0 opacity-70" />
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-2xl shadow-black/60">
+        <div className="absolute right-0 top-full z-50 mt-2 w-80 whitespace-normal rounded-xl border border-slate-800 bg-slate-900 p-4 shadow-2xl shadow-black/60">
           <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
             <div className="flex items-center gap-2">
               <Coffee className={`size-4 ${status.active ? 'text-amber-400' : 'text-slate-400'}`} />
@@ -102,6 +113,15 @@ export function KeepAwakePopover({ status, busy, onConfigure, messages }) {
               {status.active ? ka.on : ka.off}
             </button>
           </div>
+
+          {status.active && countdown && (
+            <div className="mt-3 flex items-center justify-between rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs">
+              <span className="text-amber-200/80">{ka.remainingLabel}</span>
+              <span className="font-mono font-semibold tabular-nums text-amber-300">
+                {countdown}
+              </span>
+            </div>
+          )}
 
           <div className="mt-3 space-y-3">
             <div>
@@ -157,18 +177,37 @@ export function KeepAwakePopover({ status, busy, onConfigure, messages }) {
                       key={String(opt.value)}
                       type="button"
                       onClick={() => handleDurationSelect(opt.value)}
+                      title={opt.key ? ka[opt.key] : opt.label}
                       className={`rounded-md border px-1.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                         selected
                           ? 'border-amber-500/50 bg-amber-500/20 text-amber-300'
                           : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
                       }`}
                     >
-                      {opt.key ? ka[opt.key] : opt.label}
+                      {opt.value === null ? '∞' : opt.label}
                     </button>
                   );
                 })}
               </div>
             </div>
+
+            {!status.active && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  onConfigure({
+                    enabled: true,
+                    mode: status.mode,
+                    durationMinutes: status.durationMinutes
+                  })
+                }
+                className="w-full rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-400 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {ka.activateWithDuration}
+                {status.durationMinutes ? ` (${status.durationMinutes >= 60 ? `${status.durationMinutes / 60}h` : `${status.durationMinutes}m`})` : ''}
+              </button>
+            )}
 
             <div className="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5 text-[11px] leading-relaxed text-slate-400">
               <div className="mb-1 flex items-center gap-1.5 font-medium text-slate-300">

@@ -16,21 +16,23 @@ export const launcher = {
     updateCheckError: 'Não foi possível verificar atualizações agora.',
     keepAwakeOn: 'Tela Ativa',
     keepAwakeOff: 'Tela Ativa',
-    keepAwakeTooltipOn: 'Caffeinate ativo — clique para configurar ou desligar',
-    keepAwakeTooltipOff: 'Keep Awake (caffeinate) — configurar e ativar',
+    keepAwakeTooltipOn: 'Keep Awake ativo — clique para configurar ou desligar',
+    keepAwakeTooltipOff: 'Keep Awake — configurar e ativar',
     keepAwake: {
-      title: 'Keep Awake (Caffeinate)',
+      title: 'Keep Awake',
       on: 'Ativo',
       off: 'Desligado',
       modeLabel: 'Modo de proteção',
-      modeDisplay: 'Só Tela (-d)',
+      modeDisplay: 'Só Tela',
       modeDisplayDesc: 'Impede o monitor de apagar ou bloquear por inatividade.',
-      modeSystem: 'Tela + Sistema (-di)',
-      modeSystemDesc: 'Impede a tela e o Mac de dormirem (ideal para builds e servidores).',
+      modeSystem: 'Tela + Sistema',
+      modeSystemDesc: 'Impede a tela e o computador de dormirem (ideal para builds e servidores).',
       durationLabel: 'Duração',
       indefinite: 'Indefinido',
+      remainingLabel: 'Tempo restante',
+      activateWithDuration: 'Ativar Keep Awake',
       howItWorksTitle: 'Como funciona',
-      howItWorks: 'Usa o comando nativo caffeinate do macOS para manter uma power assertion ativa sem mexer no mouse ou simular teclas. Encerra automaticamente ao fechar o Barão ou quando o timer acabar.'
+      howItWorks: 'Usa o recurso nativo do sistema (macOS caffeinate, Windows Power Assertion e Linux systemd-inhibit) para manter o computador acordado sem mexer no mouse. Encerra automaticamente ao fechar o Barão ou quando o timer acabar.'
     }
   },
   status: {

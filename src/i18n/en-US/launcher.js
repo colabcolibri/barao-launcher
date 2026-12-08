@@ -16,21 +16,23 @@ export const launcher = {
     updateCheckError: 'Could not check for updates right now.',
     keepAwakeOn: 'Keep Awake',
     keepAwakeOff: 'Keep Awake',
-    keepAwakeTooltipOn: 'Caffeinate active — click to configure or turn off',
-    keepAwakeTooltipOff: 'Keep Awake (caffeinate) — configure and enable',
+    keepAwakeTooltipOn: 'Keep Awake active — click to configure or turn off',
+    keepAwakeTooltipOff: 'Keep Awake — configure and enable',
     keepAwake: {
-      title: 'Keep Awake (Caffeinate)',
+      title: 'Keep Awake',
       on: 'Active',
       off: 'Off',
       modeLabel: 'Protection mode',
-      modeDisplay: 'Display Only (-d)',
+      modeDisplay: 'Display Only',
       modeDisplayDesc: 'Prevents the display from dimming or sleeping on idle.',
-      modeSystem: 'Display + System (-di)',
-      modeSystemDesc: 'Prevents both display and Mac sleep (great for builds and servers).',
+      modeSystem: 'Display + System',
+      modeSystemDesc: 'Prevents both display and computer sleep (great for builds and servers).',
       durationLabel: 'Duration',
       indefinite: 'Indefinite',
+      remainingLabel: 'Time remaining',
+      activateWithDuration: 'Enable Keep Awake',
       howItWorksTitle: 'How it works',
-      howItWorks: 'Uses native macOS caffeinate to hold a power assertion without jiggling the mouse or simulating keys. Automatically stops when Barão quits or the timer expires.'
+      howItWorks: 'Uses native OS power assertions (macOS caffeinate, Windows Power Assertion, and Linux systemd-inhibit) without jiggling the mouse or simulating keys. Automatically stops when Barão quits or the timer expires.'
     }
   },
   status: {

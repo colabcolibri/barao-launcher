@@ -3,12 +3,24 @@ use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[cfg(target_os = "windows")]
+mod win_power {
+    pub const ES_CONTINUOUS: u32 = 0x8000_0000;
+    pub const ES_SYSTEM_REQUIRED: u32 = 0x0000_0001;
+    pub const ES_DISPLAY_REQUIRED: u32 = 0x0000_0002;
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        pub fn SetThreadExecutionState(es_flags: u32) -> u32;
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum KeepAwakeMode {
-    /// Prevent display sleep only (`caffeinate -d`).
+    /// Prevent display sleep only.
     Display,
-    /// Prevent both display and system idle sleep (`caffeinate -di`).
+    /// Prevent both display and system idle sleep.
     System,
 }
 
@@ -45,9 +57,12 @@ pub struct KeepAwakeStatus {
     pub expires_at: Option<u64>,
 }
 
-/// Manages the OS keep-awake assertion process (e.g. `caffeinate` on macOS).
+/// Manages the OS keep-awake assertion across macOS (`caffeinate`),
+/// Linux (`systemd-inhibit`), and Windows (`SetThreadExecutionState`).
 pub struct CaffeinateManager {
     child: Option<Child>,
+    #[cfg(target_os = "windows")]
+    win_active: bool,
     mode: KeepAwakeMode,
     duration_minutes: Option<u64>,
     expires_at: Option<u64>,
@@ -66,24 +81,41 @@ impl CaffeinateManager {
     pub fn new() -> Self {
         Self {
             child: None,
+            #[cfg(target_os = "windows")]
+            win_active: false,
             mode: KeepAwakeMode::System,
             duration_minutes: None,
             expires_at: None,
         }
     }
 
-    /// Returns true if the keep-awake child process is still running.
+    /// Returns true if the keep-awake assertion is still active.
     pub fn is_active(&mut self) -> bool {
-        if let Some(child) = self.child.as_mut() {
-            match child.try_wait() {
-                Ok(None) => return true,
-                Ok(Some(_)) | Err(_) => {
-                    self.child = None;
-                    self.expires_at = None;
-                }
+        if let Some(exp) = self.expires_at {
+            if now_epoch_secs() >= exp {
+                self.stop();
+                return false;
             }
         }
-        false
+
+        #[cfg(target_os = "windows")]
+        {
+            return self.win_active;
+        }
+
+        #[cfg(not(target_os = "windows"))]
+        {
+            if let Some(child) = self.child.as_mut() {
+                match child.try_wait() {
+                    Ok(None) => return true,
+                    Ok(Some(_)) | Err(_) => {
+                        self.child = None;
+                        self.expires_at = None;
+                    }
+                }
+            }
+            false
+        }
     }
 
     /// Returns the full current status snapshot.
@@ -97,7 +129,7 @@ impl CaffeinateManager {
         }
     }
 
-    /// Starts the keep-awake process with the given mode and optional duration in minutes.
+    /// Starts the keep-awake assertion with the given mode and optional duration in minutes.
     pub fn start(
         &mut self,
         mode: KeepAwakeMode,
@@ -153,17 +185,45 @@ impl CaffeinateManager {
             Ok(self.status())
         }
 
-        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+        #[cfg(target_os = "windows")]
         {
-            Err("Keep Awake (caffeinate) não é suportado neste sistema operacional.".into())
+            let flags = match mode {
+                KeepAwakeMode::Display => {
+                    win_power::ES_CONTINUOUS | win_power::ES_DISPLAY_REQUIRED
+                }
+                KeepAwakeMode::System => {
+                    win_power::ES_CONTINUOUS
+                        | win_power::ES_DISPLAY_REQUIRED
+                        | win_power::ES_SYSTEM_REQUIRED
+                }
+            };
+            let prev = unsafe { win_power::SetThreadExecutionState(flags) };
+            if prev == 0 {
+                return Err("Falha ao ativar Keep Awake via SetThreadExecutionState.".into());
+            }
+            self.win_active = true;
+            self.expires_at = self.duration_minutes.map(|mins| now_epoch_secs() + mins * 60);
+            Ok(self.status())
+        }
+
+        #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+        {
+            Err("Keep Awake não é suportado neste sistema operacional.".into())
         }
     }
 
-    /// Stops the keep-awake process if active.
+    /// Stops the keep-awake assertion if active.
     pub fn stop(&mut self) {
         if let Some(mut child) = self.child.take() {
             let _ = child.kill();
             let _ = child.wait();
+        }
+        #[cfg(target_os = "windows")]
+        if self.win_active {
+            unsafe {
+                win_power::SetThreadExecutionState(win_power::ES_CONTINUOUS);
+            }
+            self.win_active = false;
         }
         self.expires_at = None;
     }
