@@ -148,6 +148,22 @@ export default function App() {
     });
   }
 
+  function requestStop(app) {
+    if (app.state !== 'running_external') {
+      stopApp(app);
+      return;
+    }
+    setConfirmState({
+      title: t('launcher.confirm.stopExternalTitle', { name: app.name }),
+      description: t('launcher.confirm.stopExternalDesc', { port: app.port }),
+      confirmLabel: m.confirm.stopExternalAction,
+      onConfirm: async () => {
+        setConfirmState(null);
+        await stopApp(app);
+      }
+    });
+  }
+
   function requestKillPid(pid) {
     const svc = systemServices.find((s) => s.pid === pid);
     setConfirmState({
@@ -227,7 +243,7 @@ export default function App() {
                 messages={m}
                 onSelect={setSelectedLogId}
                 onStart={startApp}
-                onStop={stopApp}
+                onStop={requestStop}
                 onRestart={restartApp}
                 onOpenUrl={openUrl}
                 onEdit={(a) => {

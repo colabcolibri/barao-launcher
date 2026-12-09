@@ -119,6 +119,9 @@ export const launcher = {
     deleteAppAction: 'Remover',
     killPidTitle: 'Encerrar processo PID {{pid}}?',
     killPidDesc: 'O processo {{name}} será encerrado imediatamente.',
-    killPidAction: 'Encerrar'
+    killPidAction: 'Encerrar',
+    stopExternalTitle: 'Parar "{{name}}" (Externo)?',
+    stopExternalDesc: 'Este app foi iniciado fora do Barão Launcher. Deseja encerrar o processo na porta {{port}}?',
+    stopExternalAction: 'Parar'
   }
 };
