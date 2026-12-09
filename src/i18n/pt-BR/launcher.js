@@ -111,5 +111,14 @@ export const launcher = {
     copied: 'Copiado para a área de transferência!',
     localOnlyNote: 'Escuta apenas em 127.0.0.1 (somente local).',
     close: 'Fechar'
+  },
+  confirm: {
+    cancel: 'Cancelar',
+    deleteAppTitle: 'Remover "{{name}}"?',
+    deleteAppDesc: 'O app será removido da lista do Barão Launcher. Os arquivos do projeto não serão apagados.',
+    deleteAppAction: 'Remover',
+    killPidTitle: 'Encerrar processo PID {{pid}}?',
+    killPidDesc: 'O processo {{name}} será encerrado imediatamente.',
+    killPidAction: 'Encerrar'
   }
 };

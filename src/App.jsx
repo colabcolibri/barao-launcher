@@ -8,6 +8,7 @@ import { LogConsole } from './components/LogConsole';
 import { RadarTable } from './components/RadarTable';
 import { AppFormModal } from './components/AppFormModal';
 import { ApiMcpModal } from './components/ApiMcpModal';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { useCaffeinate } from './hooks/useCaffeinate';
 import { useLauncherApps } from './hooks/useLauncherApps';
 import { useI18n } from './i18n';
@@ -35,6 +36,7 @@ export default function App() {
   const [showForm, setShowForm] = useState(false);
   const [showApiModal, setShowApiModal] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [confirmState, setConfirmState] = useState(null);
 
   const { keepAwakeStatus, caffeinateBusy, configureKeepAwake } = useCaffeinate(m);
   const {
@@ -131,9 +133,32 @@ export default function App() {
     }
   }
 
-  async function handleDelete(id) {
-    await deleteApp(id);
-    if (selectedLogId === id) setSelectedLogId(null);
+  function requestDelete(id) {
+    const target = apps.find((a) => a.id === id);
+    if (!target) return;
+    setConfirmState({
+      title: t('launcher.confirm.deleteAppTitle', { name: target.name }),
+      description: m.confirm.deleteAppDesc,
+      confirmLabel: m.confirm.deleteAppAction,
+      onConfirm: async () => {
+        setConfirmState(null);
+        await deleteApp(id);
+        if (selectedLogId === id) setSelectedLogId(null);
+      }
+    });
+  }
+
+  function requestKillPid(pid) {
+    const svc = systemServices.find((s) => s.pid === pid);
+    setConfirmState({
+      title: t('launcher.confirm.killPidTitle', { pid }),
+      description: t('launcher.confirm.killPidDesc', { name: svc?.processName || `PID ${pid}` }),
+      confirmLabel: m.confirm.killPidAction,
+      onConfirm: async () => {
+        setConfirmState(null);
+        await killSystemPid(pid);
+      }
+    });
   }
 
   const filteredRadar = useMemo(() => {
@@ -209,7 +234,7 @@ export default function App() {
                   setForm({ ...EMPTY_FORM, ...a });
                   setShowForm(true);
                 }}
-                onDelete={handleDelete}
+                onDelete={requestDelete}
               />
             ))}
           </div>
@@ -233,7 +258,7 @@ export default function App() {
           messages={m}
           onOpenUrl={openUrl}
           onRegisterFromRadar={handleRegisterFromRadar}
-          onKillPid={killSystemPid}
+          onKillPid={requestKillPid}
         />
       )}
 
@@ -251,6 +276,16 @@ export default function App() {
         open={showApiModal}
         onClose={() => setShowApiModal(false)}
         messages={m}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title || ''}
+        description={confirmState?.description || ''}
+        confirmLabel={confirmState?.confirmLabel || m.confirm.deleteAppAction}
+        cancelLabel={m.confirm.cancel}
+        onConfirm={() => confirmState?.onConfirm?.()}
+        onCancel={() => setConfirmState(null)}
       />
 
       <Toaster richColors theme="dark" position="bottom-right" />

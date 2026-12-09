@@ -111,5 +111,14 @@ export const launcher = {
     copied: 'Copied to clipboard!',
     localOnlyNote: 'Binds to 127.0.0.1 only (local machine access).',
     close: 'Close'
+  },
+  confirm: {
+    cancel: 'Cancel',
+    deleteAppTitle: 'Remove "{{name}}"?',
+    deleteAppDesc: 'This removes the app from Barão Launcher. Your project files will not be deleted.',
+    deleteAppAction: 'Remove',
+    killPidTitle: 'Terminate process PID {{pid}}?',
+    killPidDesc: 'Process {{name}} will be terminated immediately.',
+    killPidAction: 'Terminate'
   }
 };
