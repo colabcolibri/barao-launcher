@@ -32,27 +32,27 @@ export function AppCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-sm font-semibold text-slate-100">{app.name}</h2>
+            <h2 className="truncate text-base font-semibold text-slate-100">{app.name}</h2>
             {app.state === 'running_managed' && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-400">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-400">
                 <span className="size-1.5 rounded-full bg-emerald-400" />
                 {messages.status.runningManaged}
               </span>
             )}
             {isExternal && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-400">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 px-2 py-0.5 text-xs font-medium text-sky-400">
                 <span className="size-1.5 rounded-full bg-sky-400" />
                 {messages.status.runningExternal}
               </span>
             )}
             {!isRunning && (
-              <span className="rounded-full bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-400">
+              <span className="rounded-full bg-slate-800/80 px-2 py-0.5 text-xs font-medium text-slate-400">
                 {messages.status.stopped}
               </span>
             )}
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-2.5 font-mono text-[11px] text-slate-400">
+          <div className="mt-2 flex flex-wrap items-center gap-2.5 font-mono text-xs text-slate-400">
             {app.port > 0 && (
               <span className="rounded bg-slate-800/80 px-1.5 py-0.5 text-slate-300">
                 :{app.port}
@@ -62,7 +62,7 @@ export function AppCard({
             <span className="truncate text-slate-400">{app.command}</span>
           </div>
 
-          <p className="mt-1.5 flex items-center gap-1.5 truncate text-[11px] text-slate-500">
+          <p className="mt-1.5 flex items-center gap-1.5 truncate text-xs text-slate-500">
             <FolderOpen className="size-3 shrink-0" /> {app.cwd}
           </p>
         </div>

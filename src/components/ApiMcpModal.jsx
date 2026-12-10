@@ -58,7 +58,7 @@ function CopyButton({ value, label, copiedLabel }) {
     <button
       type="button"
       onClick={handleCopy}
-      className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700 cursor-pointer"
+      className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700 cursor-pointer"
     >
       {copied ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
       {label}
@@ -112,7 +112,7 @@ export function ApiMcpModal({ open, onClose, messages }) {
           <div className="space-y-3 text-xs">
             <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-3 py-2">
               <div>
-                <div className="text-[11px] text-slate-400">{am.endpointLabel}</div>
+                <div className="text-xs text-slate-400">{am.endpointLabel}</div>
                 <code className="font-mono text-emerald-400">{MCP_ENDPOINT}</code>
               </div>
               <CopyButton value={MCP_ENDPOINT} label={am.copy} copiedLabel={am.copied} />
@@ -123,7 +123,7 @@ export function ApiMcpModal({ open, onClose, messages }) {
                 <span className="text-slate-300">{am.mcpConfigLabel}</span>
                 <CopyButton value={MCP_CONFIG_SNIPPET} label={am.copy} copiedLabel={am.copied} />
               </div>
-              <pre className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] text-slate-200">
+              <pre className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs text-slate-200">
                 {MCP_CONFIG_SNIPPET}
               </pre>
             </div>
@@ -134,7 +134,7 @@ export function ApiMcpModal({ open, onClose, messages }) {
                 {MCP_TOOLS.map((tool) => (
                   <code
                     key={tool}
-                    className="rounded-md border border-slate-800 bg-slate-950 px-2 py-0.5 font-mono text-[11px] text-slate-300"
+                    className="rounded-md border border-slate-800 bg-slate-950 px-2 py-0.5 font-mono text-xs text-slate-300"
                   >
                     {tool}
                   </code>
@@ -146,7 +146,7 @@ export function ApiMcpModal({ open, onClose, messages }) {
           <div className="space-y-3 text-xs">
             <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-3 py-2">
               <div>
-                <div className="text-[11px] text-slate-400">{am.baseUrlLabel}</div>
+                <div className="text-xs text-slate-400">{am.baseUrlLabel}</div>
                 <code className="font-mono text-emerald-400">{API_BASE}</code>
               </div>
               <CopyButton value={API_BASE} label={am.copy} copiedLabel={am.copied} />
@@ -157,7 +157,7 @@ export function ApiMcpModal({ open, onClose, messages }) {
                 <span className="text-slate-300">{am.curlExampleLabel}</span>
                 <CopyButton value={CURL_SNIPPET} label={am.copy} copiedLabel={am.copied} />
               </div>
-              <pre className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] text-slate-200">
+              <pre className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs text-slate-200">
                 {CURL_SNIPPET}
               </pre>
             </div>
@@ -168,7 +168,7 @@ export function ApiMcpModal({ open, onClose, messages }) {
                 {REST_ENDPOINTS.map((ep) => (
                   <div
                     key={`${ep.method}-${ep.path}`}
-                    className="flex items-center gap-2 rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1.5 font-mono text-[11px]"
+                    className="flex items-center gap-2 rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1.5 font-mono text-xs"
                   >
                     <span className="font-semibold text-emerald-400">{ep.method}</span>
                     <span className="text-slate-300">{ep.path}</span>
@@ -180,7 +180,7 @@ export function ApiMcpModal({ open, onClose, messages }) {
         )}
 
         <div className="flex items-center justify-between border-t border-slate-800 pt-3">
-          <span className="text-[11px] text-slate-500">{am.localOnlyNote}</span>
+          <span className="text-xs text-slate-500">{am.localOnlyNote}</span>
           <button
             type="button"
             onClick={onClose}

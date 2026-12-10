@@ -37,7 +37,7 @@ export function LogConsole({ selectedApp, t, messages, onClearLogs, onClose }) {
           <Terminal className="size-3.5 shrink-0 text-emerald-400" />
           <span className="truncate">{t('launcher.logs.title', { name: selectedApp.name })}</span>
           {hasLogs && (
-            <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+            <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-400">
               {selectedApp.logs.length}
             </span>
           )}
@@ -48,7 +48,7 @@ export function LogConsole({ selectedApp, t, messages, onClearLogs, onClose }) {
             disabled={!hasLogs}
             onClick={handleCopy}
             title={messages.actions.copyLogs}
-            className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-40 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-40 transition-colors cursor-pointer"
           >
             {copied ? (
               <Check className="size-3 text-emerald-400" />
@@ -62,7 +62,7 @@ export function LogConsole({ selectedApp, t, messages, onClearLogs, onClose }) {
             disabled={!hasLogs}
             onClick={() => onClearLogs(selectedApp.id)}
             title={messages.actions.clearLogs}
-            className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-40 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-40 transition-colors cursor-pointer"
           >
             <Trash2 className="size-3" />
             <span>{messages.actions.clearLogs}</span>
@@ -77,7 +77,7 @@ export function LogConsole({ selectedApp, t, messages, onClearLogs, onClose }) {
           </button>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto bg-slate-950/70 p-3 font-mono text-[11px] leading-relaxed text-slate-300 select-text">
+      <div className="flex-1 overflow-y-auto bg-slate-950/70 p-3 font-mono text-xs leading-relaxed text-slate-300 select-text">
         {!hasLogs ? (
           <p className="text-slate-500">{messages.logs.empty}</p>
         ) : (

@@ -77,7 +77,7 @@ export function KeepAwakePopover({ status, busy, onConfigure, messages }) {
         <Coffee className={`size-3.5 shrink-0 ${status.active ? 'text-amber-400' : ''}`} />
         <span>{status.active ? messages.nav.keepAwakeOn : messages.nav.keepAwakeOff}</span>
         {countdown && (
-          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-amber-200">
+          <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-xs tabular-nums text-amber-200">
             {countdown}
           </span>
         )}
@@ -104,7 +104,7 @@ export function KeepAwakePopover({ status, busy, onConfigure, messages }) {
                   durationMinutes: status.durationMinutes
                 })
               }
-              className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                 status.active
                   ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
                   : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
@@ -125,7 +125,7 @@ export function KeepAwakePopover({ status, busy, onConfigure, messages }) {
 
           <div className="mt-3 space-y-3">
             <div>
-              <p className="mb-1.5 text-[11px] font-medium text-slate-400">{ka.modeLabel}</p>
+              <p className="mb-1.5 text-xs font-medium text-slate-400">{ka.modeLabel}</p>
               <div className="space-y-1.5">
                 <button
                   type="button"
@@ -139,7 +139,7 @@ export function KeepAwakePopover({ status, busy, onConfigure, messages }) {
                   <Monitor className="mt-0.5 size-3.5 shrink-0 text-amber-400" />
                   <div>
                     <div className="text-xs font-medium text-slate-200">{ka.modeDisplay}</div>
-                    <div className="text-[11px] leading-snug text-slate-400">
+                    <div className="text-xs leading-snug text-slate-400">
                       {ka.modeDisplayDesc}
                     </div>
                   </div>
@@ -157,7 +157,7 @@ export function KeepAwakePopover({ status, busy, onConfigure, messages }) {
                   <Cpu className="mt-0.5 size-3.5 shrink-0 text-amber-400" />
                   <div>
                     <div className="text-xs font-medium text-slate-200">{ka.modeSystem}</div>
-                    <div className="text-[11px] leading-snug text-slate-400">
+                    <div className="text-xs leading-snug text-slate-400">
                       {ka.modeSystemDesc}
                     </div>
                   </div>
@@ -166,7 +166,7 @@ export function KeepAwakePopover({ status, busy, onConfigure, messages }) {
             </div>
 
             <div>
-              <p className="mb-1.5 flex items-center gap-1 text-[11px] font-medium text-slate-400">
+              <p className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-400">
                 <Clock className="size-3" /> {ka.durationLabel}
               </p>
               <div className="grid grid-cols-5 gap-1">
@@ -178,7 +178,7 @@ export function KeepAwakePopover({ status, busy, onConfigure, messages }) {
                       type="button"
                       onClick={() => handleDurationSelect(opt.value)}
                       title={opt.key ? ka[opt.key] : opt.label}
-                      className={`rounded-md border px-1.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                      className={`rounded-md border px-1.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                         selected
                           ? 'border-amber-500/50 bg-amber-500/20 text-amber-300'
                           : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
@@ -209,7 +209,7 @@ export function KeepAwakePopover({ status, busy, onConfigure, messages }) {
               </button>
             )}
 
-            <div className="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5 text-[11px] leading-relaxed text-slate-400">
+            <div className="rounded-lg border border-slate-800/80 bg-slate-950/60 p-2.5 text-xs leading-relaxed text-slate-400">
               <div className="mb-1 flex items-center gap-1.5 font-medium text-slate-300">
                 <Info className="size-3 text-sky-400" /> {ka.howItWorksTitle}
               </div>

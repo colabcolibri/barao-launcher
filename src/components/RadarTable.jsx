@@ -38,7 +38,7 @@ export function RadarTable({
 
       <div className="flex-1 overflow-y-auto rounded-xl border border-slate-800 bg-slate-900/60">
         <table className="w-full text-left text-xs">
-          <thead className="sticky top-0 border-b border-slate-800 bg-slate-900 text-[11px] uppercase tracking-wider text-slate-400">
+          <thead className="sticky top-0 border-b border-slate-800 bg-slate-900 text-xs uppercase tracking-wider text-slate-400">
             <tr>
               <th className="px-4 py-2.5">{messages.radar.colPort}</th>
               <th className="px-4 py-2.5">{messages.radar.colType}</th>
@@ -58,7 +58,7 @@ export function RadarTable({
                         type="button"
                         onClick={() => onOpenUrl(`http://127.0.0.1:${p}`)}
                         title={`http://127.0.0.1:${p}`}
-                        className={`rounded px-1.5 py-0.5 text-[11px] font-semibold cursor-pointer ${
+                        className={`rounded px-1.5 py-0.5 text-xs font-semibold cursor-pointer ${
                           p === svc.port
                             ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
                             : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -68,23 +68,23 @@ export function RadarTable({
                       </button>
                     ))}
                   </div>
-                  <div className="mt-0.5 text-[10px] font-normal text-slate-500">
+                  <div className="mt-0.5 text-xs font-normal text-slate-500">
                     PID {svc.pid}{svc.pgid ? ` • PGID ${svc.pgid}` : ''}
                   </div>
                 </td>
                 <td className="px-4 py-2.5 whitespace-nowrap">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-200">{svc.kind}</span>
-                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${svc.mode === 'dev' ? 'bg-amber-500/15 text-amber-300' : 'bg-sky-500/15 text-sky-300'}`}>
+                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-xs font-medium text-slate-200">{svc.kind}</span>
+                    <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${svc.mode === 'dev' ? 'bg-amber-500/15 text-amber-300' : 'bg-sky-500/15 text-sky-300'}`}>
                       {svc.mode}
                     </span>
                     {svc.managedByLauncher && (
-                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-xs font-semibold text-emerald-300">
                         {messages.radar.launcherBadge}
                       </span>
                     )}
                     {svc.registeredAppName && !svc.managedByLauncher && (
-                      <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                      <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-xs font-medium text-emerald-300">
                         {svc.registeredAppName}
                       </span>
                     )}
@@ -92,11 +92,11 @@ export function RadarTable({
                 </td>
                 <td className="max-w-[300px] px-4 py-2.5">
                   <div className="font-medium text-slate-200">{svc.processName}</div>
-                  <div className="truncate font-mono text-[11px] text-slate-400" title={svc.commandLine}>
+                  <div className="truncate font-mono text-xs text-slate-400" title={svc.commandLine}>
                     {svc.commandLine}
                   </div>
                 </td>
-                <td className="max-w-[220px] px-4 py-2.5 font-mono text-[11px] text-slate-400">
+                <td className="max-w-[220px] px-4 py-2.5 font-mono text-xs text-slate-400">
                   <div className="truncate" title={svc.cwd}>{svc.cwd || '-'}</div>
                 </td>
                 <td className="px-4 py-2.5 text-right whitespace-nowrap">

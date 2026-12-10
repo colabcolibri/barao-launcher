@@ -232,28 +232,30 @@ export default function App() {
           setForm(EMPTY_FORM);
           setShowForm(true);
         }}
+        workspaceControls={
+          view === 'apps' ? (
+            <AppsToolbar
+              search={appsSearch}
+              onSearchChange={setAppsSearch}
+              activeOnly={activeOnly}
+              onToggleActiveOnly={setActiveOnly}
+              activeCount={activeCount}
+              sortBy={sortBy}
+              onSortChange={handleSortChange}
+              messages={m}
+            />
+          ) : null
+        }
         t={t}
         messages={m}
       />
 
       {view === 'apps' ? (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <AppsToolbar
-            search={appsSearch}
-            onSearchChange={setAppsSearch}
-            activeOnly={activeOnly}
-            onToggleActiveOnly={setActiveOnly}
-            activeCount={activeCount}
-            sortBy={sortBy}
-            onSortChange={handleSortChange}
-            messages={m}
-          />
-
-          <div
-            className={`min-h-0 flex-1 p-5 ${
-              selectedApp ? 'grid grid-cols-1 gap-4 lg:grid-cols-12' : 'overflow-y-auto'
-            }`}
-          >
+        <div
+          className={`min-h-0 flex-1 p-5 ${
+            selectedApp ? 'grid grid-cols-1 gap-4 lg:grid-cols-12' : 'overflow-y-auto'
+          }`}
+        >
             {visibleApps.length === 0 ? (
               <div className="mx-auto flex max-w-md flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 p-8 text-center lg:col-span-6">
                 <p className="text-xs text-slate-400">
@@ -309,7 +311,6 @@ export default function App() {
               onClearLogs={clearLogs}
               onClose={() => setSelectedLogId(null)}
             />
-          </div>
         </div>
       ) : (
         <RadarTable
