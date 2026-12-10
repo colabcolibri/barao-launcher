@@ -9,7 +9,9 @@ use caffeinate::{CaffeinateManager, CaffeinateState, KeepAwakeMode, KeepAwakeSta
 use config_store::{load_configs, save_configs};
 use mcp_api::{start_local_api_server, ApiContext};
 use models::{AppConfig, AppStatus, DiscoveredService};
-use process_manager::{push_log, spawn_managed_app, stop_all_managed, LauncherState};
+use process_manager::{
+    push_log, spawn_managed_app, spawn_managed_app_with_options, stop_all_managed, LauncherState,
+};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use system_ops::{
@@ -203,9 +205,21 @@ fn delete_app_config(state: State<LauncherState>, id: String) -> Result<Vec<AppC
 }
 
 #[tauri::command]
-fn start_app(app_handle: AppHandle, state: State<LauncherState>, id: String) -> Result<(), String> {
+fn start_app(
+    app_handle: AppHandle,
+    state: State<LauncherState>,
+    id: String,
+    skip_auto_open: Option<bool>,
+) -> Result<(), String> {
     let configs = state.configs.lock().map_err(|e| e.to_string())?.clone();
-    spawn_managed_app(&app_handle, &configs, &state.processes, &state.logs, &id)
+    spawn_managed_app_with_options(
+        &app_handle,
+        &configs,
+        &state.processes,
+        &state.logs,
+        &id,
+        !skip_auto_open.unwrap_or(false),
+    )
 }
 
 #[tauri::command]

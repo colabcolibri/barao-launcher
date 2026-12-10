@@ -93,7 +93,7 @@ export function useLauncherApps({ t, messages }) {
       runAppAction(app.id, async () => {
         await invoke('stop_app', { id: app.id });
         await new Promise((r) => setTimeout(r, 400));
-        await invoke('start_app', { id: app.id });
+        await invoke('start_app', { id: app.id, skipAutoOpen: true });
         toast.success(t('launcher.toasts.restarted', { name: app.name }));
       }),
     [runAppAction, t]

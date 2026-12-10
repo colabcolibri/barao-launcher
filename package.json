@@ -1,6 +1,6 @@
 {
   "name": "barao-launcher",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "type": "module",
   "description": "Barão Launcher — Gerenciador local de serviços, portas e logs para macOS, Windows e Linux",

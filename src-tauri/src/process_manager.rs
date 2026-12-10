@@ -74,6 +74,17 @@ pub fn spawn_managed_app(
     logs: &Arc<Mutex<HashMap<String, VecDeque<String>>>>,
     id: &str,
 ) -> Result<(), String> {
+    spawn_managed_app_with_options(app_handle, configs, processes, logs, id, true)
+}
+
+pub fn spawn_managed_app_with_options(
+    app_handle: &AppHandle,
+    configs: &[AppConfig],
+    processes: &Arc<Mutex<HashMap<String, ManagedProcess>>>,
+    logs: &Arc<Mutex<HashMap<String, VecDeque<String>>>>,
+    id: &str,
+    allow_auto_open: bool,
+) -> Result<(), String> {
     let cfg = configs
         .iter()
         .find(|c| c.id == id)
@@ -139,7 +150,7 @@ pub fn spawn_managed_app(
         .map_err(|e| e.to_string())?
         .insert(id.to_string(), ManagedProcess { child, pid, pgid });
 
-    if cfg.auto_open && !cfg.url.trim().is_empty() && cfg.port > 0 {
+    if allow_auto_open && cfg.auto_open && !cfg.url.trim().is_empty() && cfg.port > 0 {
         let url = cfg.url.clone();
         let port = cfg.port;
         thread::spawn(move || {
