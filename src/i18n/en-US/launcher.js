@@ -48,6 +48,8 @@ export const launcher = {
     edit: 'Edit',
     remove: 'Remove',
     clearLogs: 'Clear',
+    copyLogs: 'Copy',
+    copiedLogs: 'Copied',
     closeLogs: 'Close logs',
     saveAsApp: 'Save as App in Launcher',
     killPid: 'Terminate PID {{pid}}',
@@ -56,7 +58,20 @@ export const launcher = {
   logs: {
     title: 'Logs — {{name}}',
     noneSelected: 'None selected',
-    empty: 'No logs captured yet. Start the service from the Launcher to stream stdout/stderr in real time.'
+    empty: 'No logs captured yet. Start the service from the Launcher to stream stdout/stderr in real time.',
+    copiedToast: 'Logs copied to clipboard!'
+  },
+  appsToolbar: {
+    searchPlaceholder: 'Search app, port, or command...',
+    activeOnly: 'Active only',
+    sortLabel: 'Sort:',
+    sortDefault: 'Default',
+    sortActive: 'Active',
+    sortName: 'Name',
+    sortPort: 'Port',
+    emptyAll: 'No apps registered yet.',
+    emptyFiltered: 'No apps match the current filters.',
+    clearFilters: 'Clear filters'
   },
   radar: {
     description: 'Grouped by PID — multi-port services appear together.',

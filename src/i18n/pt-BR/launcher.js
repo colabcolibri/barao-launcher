@@ -48,6 +48,8 @@ export const launcher = {
     edit: 'Editar',
     remove: 'Remover',
     clearLogs: 'Limpar',
+    copyLogs: 'Copiar',
+    copiedLogs: 'Copiado',
     closeLogs: 'Fechar logs',
     saveAsApp: 'Salvar como App no Launcher',
     killPid: 'Encerrar PID {{pid}}',
@@ -56,7 +58,20 @@ export const launcher = {
   logs: {
     title: 'Logs — {{name}}',
     noneSelected: 'Nenhum selecionado',
-    empty: 'Nenhum log capturado ainda. Inicie o serviço pelo Launcher para acompanhar stdout/stderr em tempo real.'
+    empty: 'Nenhum log capturado ainda. Inicie o serviço pelo Launcher para acompanhar stdout/stderr em tempo real.',
+    copiedToast: 'Logs copiados para a área de transferência!'
+  },
+  appsToolbar: {
+    searchPlaceholder: 'Buscar app, porta ou comando...',
+    activeOnly: 'Só ativos',
+    sortLabel: 'Ordenar:',
+    sortDefault: 'Padrão',
+    sortActive: 'Ativos',
+    sortName: 'Nome',
+    sortPort: 'Porta',
+    emptyAll: 'Nenhum app cadastrado ainda.',
+    emptyFiltered: 'Nenhum app encontrado com os filtros atuais.',
+    clearFilters: 'Limpar filtros'
   },
   radar: {
     description: 'Agrupado por PID — serviços multi-porta (ex: Mailpit :8025 + :1025) aparecem juntos.',

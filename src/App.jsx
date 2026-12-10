@@ -3,6 +3,7 @@ import { getVersion } from '@tauri-apps/api/app';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { Toaster, toast } from 'sonner';
 import { Header } from './components/Header';
+import { AppsToolbar } from './components/AppsToolbar';
 import { AppCard } from './components/AppCard';
 import { LogConsole } from './components/LogConsole';
 import { RadarTable } from './components/RadarTable';
@@ -11,6 +12,7 @@ import { ApiMcpModal } from './components/ApiMcpModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { useCaffeinate } from './hooks/useCaffeinate';
 import { useLauncherApps } from './hooks/useLauncherApps';
+import { filterApps, sortApps } from './utils/appFilters';
 import { useI18n } from './i18n';
 
 const EMPTY_FORM = {
@@ -30,6 +32,9 @@ export default function App() {
 
   const [view, setView] = useState('apps');
   const [appVersion, setAppVersion] = useState('0.1.0');
+  const [appsSearch, setAppsSearch] = useState('');
+  const [activeOnly, setActiveOnly] = useState(false);
+  const [sortBy, setSortBy] = useState(() => localStorage.getItem('barao.apps.sortBy') || 'default');
   const [radarSearch, setRadarSearch] = useState('');
   const [showSystemDaemons, setShowSystemDaemons] = useState(false);
   const [selectedLogId, setSelectedLogId] = useState(null);
@@ -177,6 +182,16 @@ export default function App() {
     });
   }
 
+  const handleSortChange = (next) => {
+    setSortBy(next);
+    localStorage.setItem('barao.apps.sortBy', next);
+  };
+
+  const visibleApps = useMemo(
+    () => sortApps(filterApps(apps, { search: appsSearch, activeOnly }), sortBy),
+    [apps, appsSearch, activeOnly, sortBy]
+  );
+
   const filteredRadar = useMemo(() => {
     const q = radarSearch.trim().toLowerCase();
     return systemServices.filter((s) => {
@@ -222,46 +237,79 @@ export default function App() {
       />
 
       {view === 'apps' ? (
-        <div
-          className={`min-h-0 flex-1 p-5 ${
-            selectedApp ? 'grid grid-cols-1 gap-4 lg:grid-cols-12' : 'overflow-y-auto'
-          }`}
-        >
-          <div
-            className={
-              selectedApp
-                ? 'space-y-3 overflow-y-auto pr-1 lg:col-span-6'
-                : 'mx-auto grid max-w-6xl grid-cols-1 gap-3 md:grid-cols-2'
-            }
-          >
-            {apps.map((app) => (
-              <AppCard
-                key={app.id}
-                app={app}
-                isSelected={selectedApp?.id === app.id}
-                isBusy={busyId === app.id}
-                messages={m}
-                onSelect={setSelectedLogId}
-                onStart={startApp}
-                onStop={requestStop}
-                onRestart={restartApp}
-                onOpenUrl={openUrl}
-                onEdit={(a) => {
-                  setForm({ ...EMPTY_FORM, ...a });
-                  setShowForm(true);
-                }}
-                onDelete={requestDelete}
-              />
-            ))}
-          </div>
-
-          <LogConsole
-            selectedApp={selectedApp}
-            t={t}
+        <div className="flex min-h-0 flex-1 flex-col">
+          <AppsToolbar
+            search={appsSearch}
+            onSearchChange={setAppsSearch}
+            activeOnly={activeOnly}
+            onToggleActiveOnly={setActiveOnly}
+            activeCount={activeCount}
+            sortBy={sortBy}
+            onSortChange={handleSortChange}
             messages={m}
-            onClearLogs={clearLogs}
-            onClose={() => setSelectedLogId(null)}
           />
+
+          <div
+            className={`min-h-0 flex-1 p-5 ${
+              selectedApp ? 'grid grid-cols-1 gap-4 lg:grid-cols-12' : 'overflow-y-auto'
+            }`}
+          >
+            {visibleApps.length === 0 ? (
+              <div className="mx-auto flex max-w-md flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 p-8 text-center lg:col-span-6">
+                <p className="text-xs text-slate-400">
+                  {apps.length === 0 ? m.appsToolbar.emptyAll : m.appsToolbar.emptyFiltered}
+                </p>
+                {(appsSearch || activeOnly) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppsSearch('');
+                      setActiveOnly(false);
+                    }}
+                    className="mt-3 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition-colors cursor-pointer"
+                  >
+                    {m.appsToolbar.clearFilters}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div
+                className={
+                  selectedApp
+                    ? 'space-y-3 overflow-y-auto pr-1 lg:col-span-6'
+                    : 'mx-auto grid max-w-6xl grid-cols-1 gap-3 md:grid-cols-2'
+                }
+              >
+                {visibleApps.map((app) => (
+                  <AppCard
+                    key={app.id}
+                    app={app}
+                    isSelected={selectedApp?.id === app.id}
+                    isBusy={busyId === app.id}
+                    messages={m}
+                    onSelect={setSelectedLogId}
+                    onStart={startApp}
+                    onStop={requestStop}
+                    onRestart={restartApp}
+                    onOpenUrl={openUrl}
+                    onEdit={(a) => {
+                      setForm({ ...EMPTY_FORM, ...a });
+                      setShowForm(true);
+                    }}
+                    onDelete={requestDelete}
+                  />
+                ))}
+              </div>
+            )}
+
+            <LogConsole
+              selectedApp={selectedApp}
+              t={t}
+              messages={m}
+              onClearLogs={clearLogs}
+              onClose={() => setSelectedLogId(null)}
+            />
+          </div>
         </div>
       ) : (
         <RadarTable
