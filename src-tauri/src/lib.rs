@@ -172,6 +172,7 @@ fn get_apps_status(state: State<LauncherState>) -> Vec<AppStatus> {
                 url: cfg.url,
                 auto_open: cfg.auto_open,
                 auto_start: cfg.auto_start,
+                group: cfg.group,
                 state: state_str,
                 pid,
                 pgid,
@@ -222,8 +223,7 @@ fn start_app(
     )
 }
 
-#[tauri::command]
-fn stop_app(app_handle: AppHandle, state: State<LauncherState>, id: String) -> Result<(), String> {
+fn stop_app_internal(app_handle: &AppHandle, state: &LauncherState, id: &str) -> Result<(), String> {
     let port = {
         let configs = state.configs.lock().map_err(|e| e.to_string())?;
         configs.iter().find(|c| c.id == id).map(|c| c.port).unwrap_or(0)
@@ -233,7 +233,7 @@ fn stop_app(app_handle: AppHandle, state: State<LauncherState>, id: String) -> R
         .processes
         .lock()
         .map_err(|e| e.to_string())?
-        .remove(&id)
+        .remove(id)
     {
         kill_process_group_or_pid(mp.pgid);
         let _ = mp.child.kill();
@@ -246,10 +246,58 @@ fn stop_app(app_handle: AppHandle, state: State<LauncherState>, id: String) -> R
 
     push_log(
         &state.logs,
-        &app_handle,
-        &id,
+        app_handle,
+        id,
         "[launcher] Grupo de processos encerrado (sem órfãos).".into(),
     );
+    Ok(())
+}
+
+#[tauri::command]
+fn stop_app(app_handle: AppHandle, state: State<LauncherState>, id: String) -> Result<(), String> {
+    stop_app_internal(&app_handle, &state, &id)
+}
+
+#[tauri::command]
+fn start_group(app_handle: AppHandle, state: State<LauncherState>, group: String) -> Result<(), String> {
+    let configs = state.configs.lock().map_err(|e| e.to_string())?.clone();
+    let targets: Vec<String> = configs
+        .iter()
+        .filter(|c| c.group.trim() == group.trim())
+        .map(|c| c.id.clone())
+        .collect();
+
+    for id in targets {
+        let already_managed = state
+            .processes
+            .lock()
+            .map(|p| p.contains_key(&id))
+            .unwrap_or(false);
+        let port_open = configs
+            .iter()
+            .find(|c| c.id == id)
+            .map(|c| c.port > 0 && is_port_open(c.port))
+            .unwrap_or(false);
+        if !already_managed && !port_open {
+            spawn_managed_app_with_options(
+                &app_handle,
+                &configs,
+                &state.processes,
+                &state.logs,
+                &id,
+                true,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn stop_group(app_handle: AppHandle, state: State<LauncherState>, group: String) -> Result<(), String> {
+    let configs = state.configs.lock().map_err(|e| e.to_string())?.clone();
+    for cfg in configs.iter().filter(|c| c.group.trim() == group.trim()) {
+        stop_app_internal(&app_handle, &state, &cfg.id)?;
+    }
     Ok(())
 }
 
@@ -433,6 +481,8 @@ pub fn run() {
             delete_app_config,
             start_app,
             stop_app,
+            start_group,
+            stop_group,
             open_app_url,
             clear_app_logs,
             get_caffeinate_status,

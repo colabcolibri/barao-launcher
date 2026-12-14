@@ -216,6 +216,7 @@ fn upsert_app(ctx: &ApiContext, body: &Value, id_override: Option<&str>) -> Resu
             .unwrap_or_else(|| if port > 0 { format!("http://127.0.0.1:{port}") } else { String::new() }),
         auto_open: body["autoOpen"].as_bool().unwrap_or(false),
         auto_start: body["autoStart"].as_bool().unwrap_or(false),
+        group: body["group"].as_str().unwrap_or("").trim().to_string(),
     };
 
     let mut configs = ctx.configs.lock().map_err(|e| e.to_string())?;

@@ -89,6 +89,8 @@ export const launcher = {
     editTitle: 'Editar App',
     nameLabel: 'Nome *',
     namePlaceholder: 'Ex: Barão NFS-e',
+    groupLabel: 'Projeto / Grupo (opcional)',
+    groupPlaceholder: 'Ex: Barão Store (agrupa vários serviços)',
     cwdLabel: 'Pasta do Projeto *',
     cwdPlaceholder: '~/Code/barao/barao-nfse',
     commandLabel: 'Comando *',
@@ -108,6 +110,9 @@ export const launcher = {
     saved: 'App "{{name}}" salvo!',
     deleted: 'App removido.',
     killedPid: 'Processo PID {{pid}} encerrado.',
+    groupStarted: 'Projeto "{{group}}" iniciado!',
+    groupStopped: 'Projeto "{{group}}" encerrado!',
+    groupRestarted: 'Projeto "{{group}}" reiniciado!',
     keepAwakeOn: 'Keep Awake ativado — a tela não entrará em descanso.',
     keepAwakeOff: 'Keep Awake desativado.'
   },
@@ -137,6 +142,16 @@ export const launcher = {
     killPidAction: 'Encerrar',
     stopExternalTitle: 'Parar "{{name}}" (Externo)?',
     stopExternalDesc: 'Este app foi iniciado fora do Barão Launcher. Deseja encerrar o processo na porta {{port}}?',
-    stopExternalAction: 'Parar'
+    stopExternalAction: 'Parar',
+    stopGroupExternalTitle: 'Parar projeto "{{group}}"?',
+    stopGroupExternalDesc: 'Há serviço(s) rodando fora do Barão Launcher neste projeto. Deseja encerrar todos?',
+    stopGroupExternalAction: 'Parar Todos'
+  },
+  groups: {
+    activeRatio: '{{active}}/{{total}} ativos',
+    startAll: 'Iniciar Todos',
+    stopAll: 'Parar Todos',
+    restartAll: 'Reiniciar Todos',
+    addService: '+ Serviço'
   }
 };

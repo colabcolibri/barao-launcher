@@ -12,6 +12,8 @@ pub struct AppConfig {
     pub auto_open: bool,
     #[serde(default)]
     pub auto_start: bool,
+    #[serde(default)]
+    pub group: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -25,6 +27,7 @@ pub struct AppStatus {
     pub url: String,
     pub auto_open: bool,
     pub auto_start: bool,
+    pub group: String,
     pub state: String, // "stopped" | "running_managed" | "running_external"
     pub pid: Option<u32>,
     pub pgid: Option<u32>,

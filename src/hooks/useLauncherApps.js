@@ -99,6 +99,40 @@ export function useLauncherApps({ t, messages }) {
     [runAppAction, t]
   );
 
+  const startGroup = useCallback(
+    (groupName) =>
+      runAppAction(`group:${groupName}`, async () => {
+        await invoke('start_group', { group: groupName });
+        toast.success(t('launcher.toasts.groupStarted', { group: groupName }));
+      }),
+    [runAppAction, t]
+  );
+
+  const stopGroup = useCallback(
+    (groupName) =>
+      runAppAction(`group:${groupName}`, async () => {
+        await invoke('stop_group', { group: groupName });
+        toast.info(t('launcher.toasts.groupStopped', { group: groupName }));
+      }),
+    [runAppAction, t]
+  );
+
+  const restartGroup = useCallback(
+    (groupName, groupAppsList) =>
+      runAppAction(`group:${groupName}`, async () => {
+        const running = groupAppsList.filter((a) => a.state !== 'stopped');
+        for (const app of running) {
+          await invoke('stop_app', { id: app.id });
+        }
+        await new Promise((r) => setTimeout(r, 400));
+        for (const app of running) {
+          await invoke('start_app', { id: app.id, skipAutoOpen: true });
+        }
+        toast.success(t('launcher.toasts.groupRestarted', { group: groupName }));
+      }),
+    [runAppAction, t]
+  );
+
   const saveApp = useCallback(
     async (payload) => {
       await invoke('save_app_config', { config: payload });
@@ -148,6 +182,9 @@ export function useLauncherApps({ t, messages }) {
     startApp,
     stopApp,
     restartApp,
+    startGroup,
+    stopGroup,
+    restartGroup,
     saveApp,
     deleteApp,
     clearLogs,

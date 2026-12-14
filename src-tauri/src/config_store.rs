@@ -41,6 +41,7 @@ fn default_apps() -> Vec<AppConfig> {
         url: String::from("http://127.0.0.1:3333"),
         auto_open: true,
         auto_start: false,
+        group: String::new(),
     }]
 }
 

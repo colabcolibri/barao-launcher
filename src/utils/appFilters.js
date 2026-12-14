@@ -14,6 +14,7 @@ export function filterApps(apps, { search = '', activeOnly = false } = {}) {
     if (!q) return true;
     return (
       app.name.toLowerCase().includes(q) ||
+      (app.group || '').toLowerCase().includes(q) ||
       String(app.port || '').includes(q) ||
       app.command.toLowerCase().includes(q) ||
       app.cwd.toLowerCase().includes(q)
@@ -40,4 +41,41 @@ export function sortApps(apps, sortBy = 'default') {
     return copy.sort((a, b) => (a.port || 99999) - (b.port || 99999) || a.name.localeCompare(b.name));
   }
   return copy;
+}
+
+/**
+ * Groups apps by `group` name while preserving standalone apps in order.
+ */
+export function groupApps(apps) {
+  const entries = [];
+  const groupMap = new Map();
+
+  for (const app of apps) {
+    const groupName = (app.group || '').trim();
+    if (!groupName) {
+      entries.push({ type: 'single', key: app.id, app });
+      continue;
+    }
+    let bucket = groupMap.get(groupName);
+    if (!bucket) {
+      bucket = { type: 'group', key: `group:${groupName}`, groupName, apps: [] };
+      groupMap.set(groupName, bucket);
+      entries.push(bucket);
+    }
+    bucket.apps.push(app);
+  }
+
+  return entries;
+}
+
+/**
+ * Returns sorted unique non-empty group names for autocomplete.
+ */
+export function getUniqueGroups(apps) {
+  const set = new Set();
+  for (const app of apps) {
+    const g = (app.group || '').trim();
+    if (g) set.add(g);
+  }
+  return [...set].sort((a, b) => a.localeCompare(b));
 }

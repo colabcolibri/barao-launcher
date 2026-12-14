@@ -4,6 +4,7 @@ import { FolderOpen, X } from 'lucide-react';
 export function AppFormModal({
   open,
   form,
+  existingGroups = [],
   onChange,
   onPickFolder,
   onClose,
@@ -35,6 +36,21 @@ export function AppFormModal({
               placeholder={messages.form.namePlaceholder}
               className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-emerald-500"
             />
+          </div>
+          <div>
+            <label className="mb-1 block text-slate-300">{messages.form.groupLabel}</label>
+            <input
+              list="barao-groups-list"
+              value={form.group || ''}
+              onChange={(e) => onChange({ ...form, group: e.target.value })}
+              placeholder={messages.form.groupPlaceholder}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-emerald-500"
+            />
+            <datalist id="barao-groups-list">
+              {existingGroups.map((g) => (
+                <option key={g} value={g} />
+              ))}
+            </datalist>
           </div>
           <div>
             <label className="mb-1 block text-slate-300">{messages.form.cwdLabel}</label>

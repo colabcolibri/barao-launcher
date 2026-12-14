@@ -89,6 +89,8 @@ export const launcher = {
     editTitle: 'Edit App',
     nameLabel: 'Name *',
     namePlaceholder: 'e.g. My Local App',
+    groupLabel: 'Project / Group (optional)',
+    groupPlaceholder: 'e.g. My Store (groups multiple services)',
     cwdLabel: 'Project Folder *',
     cwdPlaceholder: '~/Code/my-app',
     commandLabel: 'Command *',
@@ -108,6 +110,9 @@ export const launcher = {
     saved: 'App "{{name}}" saved!',
     deleted: 'App removed.',
     killedPid: 'Process PID {{pid}} terminated.',
+    groupStarted: 'Project "{{group}}" started!',
+    groupStopped: 'Project "{{group}}" stopped!',
+    groupRestarted: 'Project "{{group}}" restarted!',
     keepAwakeOn: 'Keep Awake enabled — display sleep prevented.',
     keepAwakeOff: 'Keep Awake disabled.'
   },
@@ -137,6 +142,16 @@ export const launcher = {
     killPidAction: 'Terminate',
     stopExternalTitle: 'Stop "{{name}}" (External)?',
     stopExternalDesc: 'This app was started outside Barão Launcher. Do you want to stop the process on port {{port}}?',
-    stopExternalAction: 'Stop'
+    stopExternalAction: 'Stop',
+    stopGroupExternalTitle: 'Stop project "{{group}}"?',
+    stopGroupExternalDesc: 'Some service(s) in this project are running externally. Stop all services?',
+    stopGroupExternalAction: 'Stop All'
+  },
+  groups: {
+    activeRatio: '{{active}}/{{total}} active',
+    startAll: 'Start All',
+    stopAll: 'Stop All',
+    restartAll: 'Restart All',
+    addService: '+ Service'
   }
 };

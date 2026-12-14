@@ -5,6 +5,7 @@ import { Toaster, toast } from 'sonner';
 import { Header } from './components/Header';
 import { AppsToolbar } from './components/AppsToolbar';
 import { AppCard } from './components/AppCard';
+import { ProjectGroupCard } from './components/ProjectGroupCard';
 import { LogConsole } from './components/LogConsole';
 import { RadarTable } from './components/RadarTable';
 import { AppFormModal } from './components/AppFormModal';
@@ -12,12 +13,13 @@ import { ApiMcpModal } from './components/ApiMcpModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { useCaffeinate } from './hooks/useCaffeinate';
 import { useLauncherApps } from './hooks/useLauncherApps';
-import { filterApps, sortApps } from './utils/appFilters';
+import { filterApps, sortApps, groupApps, getUniqueGroups } from './utils/appFilters';
 import { useI18n } from './i18n';
 
 const EMPTY_FORM = {
   id: '',
   name: '',
+  group: '',
   cwd: '',
   command: 'pnpm start',
   port: 3333,
@@ -52,6 +54,9 @@ export default function App() {
     startApp,
     stopApp,
     restartApp,
+    startGroup,
+    stopGroup,
+    restartGroup,
     saveApp,
     deleteApp,
     clearLogs,
@@ -169,6 +174,32 @@ export default function App() {
     });
   }
 
+  function requestStopGroup(groupName, groupAppsList) {
+    const hasExternal = groupAppsList.some((a) => a.state === 'running_external');
+    if (!hasExternal) {
+      stopGroup(groupName);
+      return;
+    }
+    setConfirmState({
+      title: t('launcher.confirm.stopGroupExternalTitle', { group: groupName }),
+      description: m.confirm.stopGroupExternalDesc,
+      confirmLabel: m.confirm.stopGroupExternalAction,
+      onConfirm: async () => {
+        setConfirmState(null);
+        await stopGroup(groupName);
+      }
+    });
+  }
+
+  function handleAddServiceToGroup(groupName, cwd) {
+    setForm({
+      ...EMPTY_FORM,
+      group: groupName,
+      cwd: cwd || ''
+    });
+    setShowForm(true);
+  }
+
   function requestKillPid(pid) {
     const svc = systemServices.find((s) => s.pid === pid);
     setConfirmState({
@@ -191,6 +222,9 @@ export default function App() {
     () => sortApps(filterApps(apps, { search: appsSearch, activeOnly }), sortBy),
     [apps, appsSearch, activeOnly, sortBy]
   );
+
+  const groupedEntries = useMemo(() => groupApps(visibleApps), [visibleApps]);
+  const existingGroups = useMemo(() => getUniqueGroups(apps), [apps]);
 
   const filteredRadar = useMemo(() => {
     const q = radarSearch.trim().toLowerCase();
@@ -282,25 +316,51 @@ export default function App() {
                     : 'mx-auto grid max-w-6xl grid-cols-1 gap-3 md:grid-cols-2'
                 }
               >
-                {visibleApps.map((app) => (
-                  <AppCard
-                    key={app.id}
-                    app={app}
-                    isSelected={selectedApp?.id === app.id}
-                    isBusy={busyId === app.id}
-                    messages={m}
-                    onSelect={setSelectedLogId}
-                    onStart={startApp}
-                    onStop={requestStop}
-                    onRestart={restartApp}
-                    onOpenUrl={openUrl}
-                    onEdit={(a) => {
-                      setForm({ ...EMPTY_FORM, ...a });
-                      setShowForm(true);
-                    }}
-                    onDelete={requestDelete}
-                  />
-                ))}
+                {groupedEntries.map((entry) =>
+                  entry.type === 'group' ? (
+                    <ProjectGroupCard
+                      key={entry.key}
+                      groupName={entry.groupName}
+                      apps={entry.apps}
+                      selectedAppId={selectedApp?.id}
+                      busyId={busyId}
+                      t={t}
+                      messages={m}
+                      onSelect={setSelectedLogId}
+                      onStart={startApp}
+                      onStop={requestStop}
+                      onRestart={restartApp}
+                      onOpenUrl={openUrl}
+                      onEdit={(a) => {
+                        setForm({ ...EMPTY_FORM, ...a });
+                        setShowForm(true);
+                      }}
+                      onDelete={requestDelete}
+                      onStartGroup={startGroup}
+                      onStopGroup={requestStopGroup}
+                      onRestartGroup={restartGroup}
+                      onAddServiceToGroup={handleAddServiceToGroup}
+                    />
+                  ) : (
+                    <AppCard
+                      key={entry.key}
+                      app={entry.app}
+                      isSelected={selectedApp?.id === entry.app.id}
+                      isBusy={busyId === entry.app.id}
+                      messages={m}
+                      onSelect={setSelectedLogId}
+                      onStart={startApp}
+                      onStop={requestStop}
+                      onRestart={restartApp}
+                      onOpenUrl={openUrl}
+                      onEdit={(a) => {
+                        setForm({ ...EMPTY_FORM, ...a });
+                        setShowForm(true);
+                      }}
+                      onDelete={requestDelete}
+                    />
+                  )
+                )}
               </div>
             )}
 
@@ -330,6 +390,7 @@ export default function App() {
       <AppFormModal
         open={showForm}
         form={form}
+        existingGroups={existingGroups}
         onChange={setForm}
         onPickFolder={handlePickFolder}
         onClose={() => setShowForm(false)}
