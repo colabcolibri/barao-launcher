@@ -262,12 +262,13 @@ export default function App() {
         onOpenApiModal={() => setShowApiModal(true)}
         onCheckUpdates={handleCheckUpdates}
         onRefresh={refresh}
-        onNewApp={() => {
-          setForm(EMPTY_FORM);
-          setShowForm(true);
-        }}
-        workspaceControls={
-          view === 'apps' ? (
+        t={t}
+        messages={m}
+      />
+
+      {view === 'apps' ? (
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden p-5">
+          <div className={selectedApp ? 'mb-4' : 'mx-auto mb-4 w-full max-w-5xl'}>
             <AppsToolbar
               search={appsSearch}
               onSearchChange={setAppsSearch}
@@ -276,23 +277,22 @@ export default function App() {
               activeCount={activeCount}
               sortBy={sortBy}
               onSortChange={handleSortChange}
+              onNewApp={() => {
+                setForm(EMPTY_FORM);
+                setShowForm(true);
+              }}
               messages={m}
             />
-          ) : null
-        }
-        t={t}
-        messages={m}
-      />
+          </div>
 
-      {view === 'apps' ? (
-        <div
-          className={`min-h-0 flex-1 p-5 ${
-            selectedApp ? 'grid grid-cols-1 gap-4 lg:grid-cols-12' : 'overflow-y-auto'
-          }`}
-        >
+          <div
+            className={`min-h-0 flex-1 ${
+              selectedApp ? 'grid grid-cols-1 gap-4 lg:grid-cols-12' : 'overflow-y-auto'
+            }`}
+          >
             {visibleApps.length === 0 ? (
               <div className="mx-auto flex max-w-md flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 p-8 text-center lg:col-span-6">
-                <p className="text-xs text-slate-400">
+                <p className="text-sm text-slate-400">
                   {apps.length === 0 ? m.appsToolbar.emptyAll : m.appsToolbar.emptyFiltered}
                 </p>
                 {(appsSearch || activeOnly) && (
@@ -312,8 +312,8 @@ export default function App() {
               <div
                 className={
                   selectedApp
-                    ? 'space-y-3 overflow-y-auto pr-1 lg:col-span-6'
-                    : 'mx-auto grid max-w-6xl grid-cols-1 gap-3 md:grid-cols-2'
+                    ? 'space-y-2.5 overflow-y-auto pr-1 lg:col-span-6'
+                    : 'mx-auto w-full max-w-5xl space-y-2.5 pb-4'
                 }
               >
                 {groupedEntries.map((entry) =>
@@ -323,6 +323,7 @@ export default function App() {
                       groupName={entry.groupName}
                       apps={entry.apps}
                       selectedAppId={selectedApp?.id}
+                      compact={Boolean(selectedApp)}
                       busyId={busyId}
                       t={t}
                       messages={m}
@@ -345,6 +346,7 @@ export default function App() {
                     <AppCard
                       key={entry.key}
                       app={entry.app}
+                      compact={Boolean(selectedApp)}
                       isSelected={selectedApp?.id === entry.app.id}
                       isBusy={busyId === entry.app.id}
                       messages={m}
@@ -371,7 +373,8 @@ export default function App() {
               onClearLogs={clearLogs}
               onClose={() => setSelectedLogId(null)}
             />
-        </div>
+          </div>
+        </main>
       ) : (
         <RadarTable
           services={filteredRadar}

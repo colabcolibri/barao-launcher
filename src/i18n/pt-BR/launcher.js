@@ -5,8 +5,8 @@ export const launcher = {
     activeCount: '{{count}} ativo(s)'
   },
   nav: {
-    apps: 'Meus Apps ({{count}})',
-    radar: 'Radar do Sistema ({{count}})',
+    apps: 'Apps ({{count}})',
+    radar: 'Radar ({{count}})',
     refresh: 'Atualizar',
     newApp: 'Novo App',
     apiMcp: 'API / MCP',

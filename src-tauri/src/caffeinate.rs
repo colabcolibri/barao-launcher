@@ -142,7 +142,9 @@ impl CaffeinateManager {
         #[cfg(target_os = "macos")]
         {
             let mut cmd = Command::new("caffeinate");
-            cmd.arg(mode.caffeinate_flag());
+            cmd.arg(mode.caffeinate_flag())
+                .arg("-w")
+                .arg(std::process::id().to_string());
             if let Some(mins) = self.duration_minutes {
                 cmd.arg("-t").arg((mins * 60).to_string());
             }
