@@ -1,6 +1,9 @@
+use crate::caffeinate::{CaffeinateState, KeepAwakeMode, KeepAwakeStatus};
 use crate::config_store::save_configs;
 use crate::models::AppConfig;
-use crate::process_manager::{push_log, spawn_managed_app, ManagedProcess};
+use crate::process_manager::{
+    push_log, spawn_managed_app, spawn_managed_app_with_options, ManagedProcess,
+};
 use crate::system_ops::{
     classify_service, find_pid_on_port, is_os_daemon, is_port_open, kill_process_group_or_pid,
     kill_single_pid, pick_preferred_ui_port, scan_listening_ports_by_pid,
@@ -11,7 +14,8 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use tauri::{AppHandle, Emitter};
+use tauri::menu::MenuItem;
+use tauri::{AppHandle, Emitter, Wry};
 
 pub const API_ADDR: &str = "127.0.0.1:47333";
 
@@ -21,6 +25,8 @@ pub struct ApiContext {
     pub configs: Arc<Mutex<Vec<AppConfig>>>,
     pub processes: Arc<Mutex<HashMap<String, ManagedProcess>>>,
     pub logs: Arc<Mutex<HashMap<String, VecDeque<String>>>>,
+    pub caffeinate: CaffeinateState,
+    pub caffeinate_menu: Arc<Mutex<Option<MenuItem<Wry>>>>,
 }
 
 pub fn start_local_api_server(ctx: ApiContext) {
@@ -113,6 +119,7 @@ fn build_apps_json(ctx: &ApiContext) -> Value {
             json!({
                 "id": cfg.id,
                 "name": cfg.name,
+                "group": cfg.group,
                 "cwd": cfg.cwd,
                 "command": cfg.command,
                 "port": cfg.port,
@@ -260,6 +267,87 @@ fn stop_app_by_id(ctx: &ApiContext, id: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn start_group_by_name(ctx: &ApiContext, group: &str) -> Result<Vec<String>, String> {
+    let configs = ctx.configs.lock().map(|c| c.clone()).unwrap_or_default();
+    let targets: Vec<String> = configs
+        .iter()
+        .filter(|c| c.group.trim() == group.trim())
+        .map(|c| c.id.clone())
+        .collect();
+    if targets.is_empty() {
+        return Err(format!("Nenhum app encontrado no grupo '{group}'."));
+    }
+
+    let mut started = Vec::new();
+    for id in targets {
+        let already_managed = ctx
+            .processes
+            .lock()
+            .map(|p| p.contains_key(&id))
+            .unwrap_or(false);
+        let port_open = configs
+            .iter()
+            .find(|c| c.id == id)
+            .map(|c| c.port > 0 && is_port_open(c.port))
+            .unwrap_or(false);
+        if !already_managed && !port_open {
+            spawn_managed_app_with_options(
+                &ctx.app_handle,
+                &configs,
+                &ctx.processes,
+                &ctx.logs,
+                &id,
+                true,
+            )?;
+            started.push(id);
+        }
+    }
+    let _ = ctx.app_handle.emit("apps-updated", ());
+    Ok(started)
+}
+
+fn stop_group_by_name(ctx: &ApiContext, group: &str) -> Result<Vec<String>, String> {
+    let configs = ctx.configs.lock().map(|c| c.clone()).unwrap_or_default();
+    let targets: Vec<String> = configs
+        .iter()
+        .filter(|c| c.group.trim() == group.trim())
+        .map(|c| c.id.clone())
+        .collect();
+    if targets.is_empty() {
+        return Err(format!("Nenhum app encontrado no grupo '{group}'."));
+    }
+    for id in &targets {
+        stop_app_by_id(ctx, id)?;
+    }
+    Ok(targets)
+}
+
+fn get_keep_awake_status(ctx: &ApiContext) -> KeepAwakeStatus {
+    ctx.caffeinate
+        .lock()
+        .map(|mut mgr| mgr.status())
+        .unwrap_or(KeepAwakeStatus {
+            active: false,
+            mode: "system".to_string(),
+            duration_minutes: None,
+            expires_at: None,
+        })
+}
+
+fn configure_keep_awake(ctx: &ApiContext, args: &Value) -> Result<KeepAwakeStatus, String> {
+    let enabled = args["enabled"].as_bool().unwrap_or(true);
+    let mode = args["mode"].as_str().map(|m| KeepAwakeMode::from_str(Some(m)));
+    let duration_minutes = args["durationMinutes"].as_u64();
+
+    let status = {
+        let mut mgr = ctx.caffeinate.lock().map_err(|e| e.to_string())?;
+        mgr.configure(enabled, mode, duration_minutes)?
+    };
+    let menu_item = ctx.caffeinate_menu.lock().ok().and_then(|g| g.clone());
+    crate::sync_caffeinate_ui(&ctx.app_handle, &menu_item, &status);
+    Ok(status)
+}
+
 fn handle_mcp(ctx: &ApiContext, body: &str) -> Value {
     let req: Value = match serde_json::from_str(body) {
         Ok(v) => v,
@@ -284,13 +372,17 @@ fn handle_mcp(ctx: &ApiContext, body: &str) -> Value {
             "id": id,
             "result": {
                 "tools": [
-                    { "name": "list_apps", "description": "List all registered apps and their live status", "inputSchema": { "type": "object", "properties": {} } },
-                    { "name": "upsert_app", "description": "Create or update an app in Barão Launcher", "inputSchema": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "cwd": { "type": "string" }, "command": { "type": "string" }, "port": { "type": "integer" }, "url": { "type": "string" }, "autoOpen": { "type": "boolean" }, "autoStart": { "type": "boolean" } }, "required": ["name", "command"] } },
+                    { "name": "list_apps", "description": "List all registered apps (including group) and their live status", "inputSchema": { "type": "object", "properties": {} } },
+                    { "name": "upsert_app", "description": "Create or update an app in Barão Launcher", "inputSchema": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "group": { "type": "string" }, "cwd": { "type": "string" }, "command": { "type": "string" }, "port": { "type": "integer" }, "url": { "type": "string" }, "autoOpen": { "type": "boolean" }, "autoStart": { "type": "boolean" } }, "required": ["name", "command"] } },
                     { "name": "delete_app", "description": "Remove an app entry by id", "inputSchema": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] } },
                     { "name": "start_app", "description": "Start a registered app by id", "inputSchema": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] } },
                     { "name": "stop_app", "description": "Stop a running app and its process group by id", "inputSchema": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] } },
+                    { "name": "start_group", "description": "Start all stopped apps belonging to a project group", "inputSchema": { "type": "object", "properties": { "group": { "type": "string" } }, "required": ["group"] } },
+                    { "name": "stop_group", "description": "Stop all running apps belonging to a project group", "inputSchema": { "type": "object", "properties": { "group": { "type": "string" } }, "required": ["group"] } },
                     { "name": "discover_services", "description": "Inspect all active listening services and ports on the machine", "inputSchema": { "type": "object", "properties": {} } },
-                    { "name": "get_app_logs", "description": "Read recent stdout/stderr logs of an app", "inputSchema": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] } }
+                    { "name": "get_app_logs", "description": "Read recent stdout/stderr logs of an app", "inputSchema": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] } },
+                    { "name": "get_keep_awake", "description": "Get current Keep Awake status, mode, and remaining timer", "inputSchema": { "type": "object", "properties": {} } },
+                    { "name": "set_keep_awake", "description": "Enable, disable, or configure Keep Awake (display or system, optional durationMinutes)", "inputSchema": { "type": "object", "properties": { "enabled": { "type": "boolean" }, "mode": { "type": "string", "enum": ["display", "system"] }, "durationMinutes": { "type": "integer" } }, "required": ["enabled"] } }
                 ]
             }
         }),
@@ -316,12 +408,22 @@ fn handle_mcp(ctx: &ApiContext, body: &str) -> Value {
                     let target = args["id"].as_str().unwrap_or("");
                     stop_app_by_id(ctx, target).map(|_| json!({ "stopped": target }))
                 }
+                "start_group" => {
+                    let group = args["group"].as_str().unwrap_or("");
+                    start_group_by_name(ctx, group).map(|ids| json!({ "group": group, "started": ids }))
+                }
+                "stop_group" => {
+                    let group = args["group"].as_str().unwrap_or("");
+                    stop_group_by_name(ctx, group).map(|ids| json!({ "group": group, "stopped": ids }))
+                }
                 "get_app_logs" => {
                     let target = args["id"].as_str().unwrap_or("");
                     let logs = ctx.logs.lock().unwrap();
                     let lines: Vec<String> = logs.get(target).map(|d| d.iter().cloned().collect()).unwrap_or_default();
                     Ok(json!({ "id": target, "logs": lines }))
                 }
+                "get_keep_awake" => Ok(json!(get_keep_awake_status(ctx))),
+                "set_keep_awake" => configure_keep_awake(ctx, args).map(|s| json!(s)),
                 _ => Err(format!("Unknown tool: {tool_name}")),
             };
             match out {
@@ -350,6 +452,30 @@ fn handle_connection(mut stream: TcpStream, ctx: ApiContext) {
         ("GET", "/health") => write_json(&mut stream, 200, json!({ "ok": true, "version": env!("CARGO_PKG_VERSION"), "mcp": "/mcp" })),
         ("GET", "/api/apps") => write_json(&mut stream, 200, build_apps_json(&ctx)),
         ("GET", "/api/radar") => write_json(&mut stream, 200, build_radar_json(&ctx)),
+        ("GET", "/api/keep-awake") => write_json(&mut stream, 200, json!(get_keep_awake_status(&ctx))),
+        ("POST", "/api/keep-awake") => {
+            let parsed: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+            match configure_keep_awake(&ctx, &parsed) {
+                Ok(status) => write_json(&mut stream, 200, json!(status)),
+                Err(e) => write_json(&mut stream, 400, json!({ "error": e })),
+            }
+        }
+        ("POST", "/api/groups/start") => {
+            let parsed: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+            let group = parsed["group"].as_str().unwrap_or("");
+            match start_group_by_name(&ctx, group) {
+                Ok(ids) => write_json(&mut stream, 200, json!({ "ok": true, "group": group, "started": ids })),
+                Err(e) => write_json(&mut stream, 400, json!({ "error": e })),
+            }
+        }
+        ("POST", "/api/groups/stop") => {
+            let parsed: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+            let group = parsed["group"].as_str().unwrap_or("");
+            match stop_group_by_name(&ctx, group) {
+                Ok(ids) => write_json(&mut stream, 200, json!({ "ok": true, "group": group, "stopped": ids })),
+                Err(e) => write_json(&mut stream, 400, json!({ "error": e })),
+            }
+        }
         ("POST", "/api/apps") => {
             let parsed: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
             match upsert_app(&ctx, &parsed, None) {

@@ -39,7 +39,7 @@ fn caffeinate_menu_label(status: &KeepAwakeStatus) -> String {
     }
 }
 
-fn sync_caffeinate_ui(
+pub(crate) fn sync_caffeinate_ui(
     app_handle: &AppHandle,
     menu_handle: &Option<MenuItem<Wry>>,
     status: &KeepAwakeStatus,
@@ -459,6 +459,8 @@ pub fn run() {
                 configs: Arc::clone(&configs_for_api),
                 processes: Arc::clone(&processes),
                 logs: Arc::clone(&logs),
+                caffeinate: Arc::clone(&caffeinate_for_tray),
+                caffeinate_menu: Arc::clone(&caffeinate_menu_for_setup),
             });
 
             for cfg in initial_configs.iter().filter(|c| c.auto_start) {

@@ -25,8 +25,12 @@ const MCP_TOOLS = [
   'delete_app',
   'start_app',
   'stop_app',
+  'start_group',
+  'stop_group',
   'discover_services',
-  'get_app_logs'
+  'get_app_logs',
+  'get_keep_awake',
+  'set_keep_awake'
 ];
 
 const REST_ENDPOINTS = [
@@ -37,7 +41,11 @@ const REST_ENDPOINTS = [
   { method: 'DELETE', path: '/api/apps/:id' },
   { method: 'POST', path: '/api/apps/:id/start' },
   { method: 'POST', path: '/api/apps/:id/stop' },
-  { method: 'GET', path: '/api/radar' }
+  { method: 'POST', path: '/api/groups/start' },
+  { method: 'POST', path: '/api/groups/stop' },
+  { method: 'GET', path: '/api/radar' },
+  { method: 'GET', path: '/api/keep-awake' },
+  { method: 'POST', path: '/api/keep-awake' }
 ];
 
 function CopyButton({ value, label, copiedLabel }) {
