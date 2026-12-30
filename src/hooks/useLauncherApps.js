@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { toast } from 'sonner';
@@ -10,15 +10,19 @@ export function useLauncherApps({ t, messages }) {
   const [apps, setApps] = useState([]);
   const [systemServices, setSystemServices] = useState([]);
   const [busyId, setBusyId] = useState(null);
+  const refreshSeqRef = useRef(0);
 
   const refresh = useCallback(async () => {
+    const seq = ++refreshSeqRef.current;
     try {
       const [list, discovered] = await Promise.all([
         invoke('get_apps_status'),
         invoke('discover_running_services')
       ]);
-      setApps(list);
-      setSystemServices(discovered);
+      if (seq === refreshSeqRef.current) {
+        setApps(list);
+        setSystemServices(discovered);
+      }
     } catch (err) {
       toast.error(String(err));
     }
@@ -133,6 +137,69 @@ export function useLauncherApps({ t, messages }) {
     [runAppAction, t]
   );
 
+  const startTag = useCallback(
+    (tagKey, displayLabel) =>
+      runAppAction(`tag:${tagKey}`, async () => {
+        await invoke('start_tag', { tag: tagKey });
+        toast.success(t('launcher.toasts.tagStarted', { tag: displayLabel }));
+      }),
+    [runAppAction, t]
+  );
+
+  const stopTag = useCallback(
+    (tagKey, displayLabel) =>
+      runAppAction(`tag:${tagKey}`, async () => {
+        await invoke('stop_tag', { tag: tagKey });
+        toast.info(t('launcher.toasts.tagStopped', { tag: displayLabel }));
+      }),
+    [runAppAction, t]
+  );
+
+  const restartTag = useCallback(
+    (tagKey, displayLabel, tagAppsList) =>
+      runAppAction(`tag:${tagKey}`, async () => {
+        const running = tagAppsList.filter((a) => a.state !== 'stopped');
+        for (const app of running) {
+          await invoke('stop_app', { id: app.id });
+        }
+        await new Promise((r) => setTimeout(r, 400));
+        for (const app of running) {
+          await invoke('start_app', { id: app.id, skipAutoOpen: true });
+        }
+        toast.success(t('launcher.toasts.tagRestarted', { tag: displayLabel }));
+      }),
+    [runAppAction, t]
+  );
+
+  const reorderApps = useCallback(
+    async (orderedIds) => {
+      // Bump sequence to prevent an in-flight poll from reverting optimistic order
+      refreshSeqRef.current += 1;
+      setApps((prev) => {
+        const byId = new Map(prev.map((a) => [a.id, a]));
+        const next = [];
+        for (const id of orderedIds) {
+          if (byId.has(id)) {
+            next.push(byId.get(id));
+            byId.delete(id);
+          }
+        }
+        for (const rest of byId.values()) {
+          next.push(rest);
+        }
+        return next;
+      });
+
+      try {
+        await invoke('reorder_apps', { orderedIds });
+      } catch (err) {
+        toast.error(String(err));
+        await refresh();
+      }
+    },
+    [refresh]
+  );
+
   const saveApp = useCallback(
     async (payload) => {
       await invoke('save_app_config', { config: payload });
@@ -185,6 +252,10 @@ export function useLauncherApps({ t, messages }) {
     startGroup,
     stopGroup,
     restartGroup,
+    startTag,
+    stopTag,
+    restartTag,
+    reorderApps,
     saveApp,
     deleteApp,
     clearLogs,

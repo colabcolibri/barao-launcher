@@ -1,12 +1,13 @@
 {
   "name": "barao-launcher",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "Barão Launcher — Gerenciador local de serviços, portas e logs para macOS, Windows e Linux",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1420",
     "build": "vite build",
+    "test": "node --test",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"

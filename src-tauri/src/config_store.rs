@@ -1,4 +1,4 @@
-use crate::models::AppConfig;
+use crate::models::{normalize_tags, AppConfig};
 use std::fs;
 use std::path::PathBuf;
 
@@ -42,13 +42,17 @@ fn default_apps() -> Vec<AppConfig> {
         auto_open: true,
         auto_start: false,
         group: String::new(),
+        tags: Vec::new(),
     }]
 }
 
 pub fn load_configs() -> Vec<AppConfig> {
     let path = config_file_path();
     if let Ok(content) = fs::read_to_string(&path) {
-        if let Ok(parsed) = serde_json::from_str::<Vec<AppConfig>>(&content) {
+        if let Ok(mut parsed) = serde_json::from_str::<Vec<AppConfig>>(&content) {
+            for cfg in &mut parsed {
+                cfg.tags = normalize_tags(std::mem::take(&mut cfg.tags));
+            }
             return parsed;
         }
     }

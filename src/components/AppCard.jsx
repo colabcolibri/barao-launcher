@@ -1,5 +1,17 @@
 import React from 'react';
-import { Play, Square, RotateCw, ExternalLink, Pencil, Trash2, FolderOpen } from 'lucide-react';
+import {
+  Play,
+  Square,
+  RotateCw,
+  ExternalLink,
+  Pencil,
+  Trash2,
+  FolderOpen,
+  GripVertical,
+  Layers
+} from 'lucide-react';
+import { DropIndicatorLine } from '../hooks/usePointerReorder';
+import { getTagPalette, normalizeTags } from '../utils/appFilters';
 
 const ICON_BTN =
   'rounded-lg p-1.5 text-slate-500 group-hover:text-slate-300 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer';
@@ -8,10 +20,16 @@ export function AppCard({
   app,
   variant = 'card',
   compact = false,
+  showGroupBadge = false,
+  selectedTags = [],
   isSelected,
   isBusy,
+  isDragging = false,
+  dropPosition = null,
+  dragProps = {},
   messages,
   onSelect,
+  onTagClick,
   onStart,
   onStop,
   onRestart,
@@ -22,6 +40,8 @@ export function AppCard({
   const isRunning = app.state !== 'stopped';
   const isExternal = app.state === 'running_external';
   const isRow = variant === 'row';
+  const tags = normalizeTags(app.tags);
+  const groupName = (app.group || '').trim();
 
   const statusDotClass =
     app.state === 'running_managed'
@@ -31,20 +51,34 @@ export function AppCard({
       : 'bg-slate-600';
 
   const containerClass = isRow
-    ? `group flex items-center justify-between gap-4 px-4 py-3 cursor-pointer transition-colors ${
+    ? `group relative flex items-center justify-between gap-4 px-3.5 py-3 cursor-pointer transition-all ${
         isSelected
           ? 'bg-emerald-500/8 shadow-[inset_2px_0_0_0_rgb(52,211,153)]'
           : 'hover:bg-slate-800/35'
-      }`
-    : `group flex items-center justify-between gap-4 rounded-xl border px-4 py-3.5 cursor-pointer transition-all ${
+      } ${isDragging ? 'opacity-40' : ''}`
+    : `group relative flex items-center justify-between gap-4 rounded-xl border px-3.5 py-3.5 cursor-pointer transition-all ${
         isSelected
           ? 'border-emerald-500/50 bg-slate-900 shadow-sm shadow-emerald-950/30'
           : 'border-slate-800/80 bg-slate-900/50 hover:border-slate-700/90 hover:bg-slate-900/75'
-      }`;
+      } ${isDragging ? 'opacity-40 scale-[0.99]' : ''}`;
 
   return (
-    <div onClick={() => onSelect(isSelected ? null : app.id)} className={containerClass}>
-      <div className="flex min-w-0 flex-1 items-center gap-3.5">
+    <div
+      {...dragProps}
+      onClick={() => onSelect(isSelected ? null : app.id)}
+      className={containerClass}
+    >
+      <DropIndicatorLine position={dropPosition} />
+
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <span
+          data-drag-handle="true"
+          title={messages.actions.dragReorder}
+          className="flex shrink-0 items-center rounded-md p-1 text-slate-600 group-hover:text-slate-400 hover:bg-slate-800/80 hover:text-slate-200 cursor-grab active:cursor-grabbing transition-colors"
+        >
+          <GripVertical className="size-3.5" />
+        </span>
+
         <span
           className={`size-2.5 shrink-0 rounded-full ${statusDotClass}`}
           title={
@@ -64,6 +98,12 @@ export function AppCard({
                 :{app.port}
               </span>
             )}
+            {showGroupBadge && groupName && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-slate-700/80 bg-slate-800/60 px-2 py-0.5 text-xs text-slate-300">
+                <Layers className="size-3 text-emerald-400" />
+                <span>{groupName}</span>
+              </span>
+            )}
             {isExternal && (
               <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-xs font-medium text-sky-400">
                 {messages.status.runningExternal}
@@ -72,6 +112,28 @@ export function AppCard({
             {app.pid && !compact && (
               <span className="font-mono text-xs text-slate-500">PID {app.pid}</span>
             )}
+            {tags.map((tag) => {
+              const lower = tag.toLowerCase();
+              const isTagFiltered = selectedTags.includes(lower);
+              const palette = getTagPalette(tag);
+              return (
+                <button
+                  key={lower}
+                  type="button"
+                  data-no-drag="true"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onTagClick?.(lower);
+                  }}
+                  title={tag}
+                  className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                    isTagFiltered ? palette.activeFilter : `${palette.badge} hover:brightness-125`
+                  }`}
+                >
+                  #{tag}
+                </button>
+              );
+            })}
           </div>
 
           <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-400">
@@ -89,7 +151,11 @@ export function AppCard({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
+      <div
+        data-no-drag="true"
+        className="flex shrink-0 items-center gap-1"
+        onClick={(e) => e.stopPropagation()}
+      >
         {!isRunning ? (
           <button
             type="button"

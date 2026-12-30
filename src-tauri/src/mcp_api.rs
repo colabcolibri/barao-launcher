@@ -1,6 +1,6 @@
 use crate::caffeinate::{CaffeinateState, KeepAwakeMode, KeepAwakeStatus};
 use crate::config_store::save_configs;
-use crate::models::AppConfig;
+use crate::models::{apply_reorder, matches_tag, normalize_tags, AppConfig};
 use crate::process_manager::{
     push_log, spawn_managed_app, spawn_managed_app_with_options, ManagedProcess,
 };
@@ -120,6 +120,7 @@ fn build_apps_json(ctx: &ApiContext) -> Value {
                 "id": cfg.id,
                 "name": cfg.name,
                 "group": cfg.group,
+                "tags": cfg.tags,
                 "cwd": cfg.cwd,
                 "command": cfg.command,
                 "port": cfg.port,
@@ -192,6 +193,25 @@ fn build_radar_json(ctx: &ApiContext) -> Value {
     json!(items)
 }
 
+fn parse_tags_field(val: Option<&Value>) -> Option<Vec<String>> {
+    let v = val?;
+    if v.is_null() {
+        return None;
+    }
+    if let Some(arr) = v.as_array() {
+        let raw: Vec<String> = arr
+            .iter()
+            .filter_map(|item| item.as_str().map(|s| s.to_string()))
+            .collect();
+        return Some(normalize_tags(raw));
+    }
+    if let Some(s) = v.as_str() {
+        let raw: Vec<String> = s.split(',').map(|part| part.to_string()).collect();
+        return Some(normalize_tags(raw));
+    }
+    None
+}
+
 fn upsert_app(ctx: &ApiContext, body: &Value, id_override: Option<&str>) -> Result<AppConfig, String> {
     let name = body["name"].as_str().unwrap_or("").trim().to_string();
     let command = body["command"].as_str().unwrap_or("").trim().to_string();
@@ -211,8 +231,18 @@ fn upsert_app(ctx: &ApiContext, body: &Value, id_override: Option<&str>) -> Resu
         });
 
     let port = body["port"].as_u64().unwrap_or(0) as u16;
+    let final_id = if id.is_empty() { format!("app-{port}") } else { id };
+    let parsed_tags = parse_tags_field(body.get("tags"));
+
+    let mut configs = ctx.configs.lock().map_err(|e| e.to_string())?;
+    let existing_tags = configs
+        .iter()
+        .find(|c| c.id == final_id)
+        .map(|c| c.tags.clone())
+        .unwrap_or_default();
+
     let cfg = AppConfig {
-        id: if id.is_empty() { format!("app-{port}") } else { id },
+        id: final_id,
         name,
         cwd: body["cwd"].as_str().unwrap_or("~").trim().to_string(),
         command,
@@ -224,9 +254,9 @@ fn upsert_app(ctx: &ApiContext, body: &Value, id_override: Option<&str>) -> Resu
         auto_open: body["autoOpen"].as_bool().unwrap_or(false),
         auto_start: body["autoStart"].as_bool().unwrap_or(false),
         group: body["group"].as_str().unwrap_or("").trim().to_string(),
+        tags: parsed_tags.unwrap_or(existing_tags),
     };
 
-    let mut configs = ctx.configs.lock().map_err(|e| e.to_string())?;
     if let Some(existing) = configs.iter_mut().find(|c| c.id == cfg.id) {
         *existing = cfg.clone();
     } else {
@@ -235,6 +265,25 @@ fn upsert_app(ctx: &ApiContext, body: &Value, id_override: Option<&str>) -> Resu
     save_configs(&configs);
     let _ = ctx.app_handle.emit("apps-updated", ());
     Ok(cfg)
+}
+
+fn reorder_apps_by_ids(ctx: &ApiContext, body: &Value) -> Result<Vec<AppConfig>, String> {
+    let arr = body["orderedIds"]
+        .as_array()
+        .ok_or_else(|| "Field 'orderedIds' (string array) is required.".to_string())?;
+    let ordered_ids: Vec<String> = arr
+        .iter()
+        .filter_map(|v| v.as_str().map(|s| s.trim().to_string()))
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    let mut configs = ctx.configs.lock().map_err(|e| e.to_string())?;
+    apply_reorder(&mut configs, &ordered_ids);
+    save_configs(&configs);
+    let out = configs.clone();
+    drop(configs);
+    let _ = ctx.app_handle.emit("apps-updated", ());
+    Ok(out)
 }
 
 fn delete_app(ctx: &ApiContext, id: &str) -> Result<bool, String> {
@@ -322,6 +371,61 @@ fn stop_group_by_name(ctx: &ApiContext, group: &str) -> Result<Vec<String>, Stri
     Ok(targets)
 }
 
+fn start_tag_by_name(ctx: &ApiContext, tag: &str) -> Result<Vec<String>, String> {
+    let configs = ctx.configs.lock().map(|c| c.clone()).unwrap_or_default();
+    let targets: Vec<String> = configs
+        .iter()
+        .filter(|c| matches_tag(&c.tags, tag))
+        .map(|c| c.id.clone())
+        .collect();
+    if targets.is_empty() {
+        return Err(format!("Nenhum app encontrado com a tag '{tag}'."));
+    }
+
+    let mut started = Vec::new();
+    for id in targets {
+        let already_managed = ctx
+            .processes
+            .lock()
+            .map(|p| p.contains_key(&id))
+            .unwrap_or(false);
+        let port_open = configs
+            .iter()
+            .find(|c| c.id == id)
+            .map(|c| c.port > 0 && is_port_open(c.port))
+            .unwrap_or(false);
+        if !already_managed && !port_open {
+            spawn_managed_app_with_options(
+                &ctx.app_handle,
+                &configs,
+                &ctx.processes,
+                &ctx.logs,
+                &id,
+                true,
+            )?;
+            started.push(id);
+        }
+    }
+    let _ = ctx.app_handle.emit("apps-updated", ());
+    Ok(started)
+}
+
+fn stop_tag_by_name(ctx: &ApiContext, tag: &str) -> Result<Vec<String>, String> {
+    let configs = ctx.configs.lock().map(|c| c.clone()).unwrap_or_default();
+    let targets: Vec<String> = configs
+        .iter()
+        .filter(|c| matches_tag(&c.tags, tag))
+        .map(|c| c.id.clone())
+        .collect();
+    if targets.is_empty() {
+        return Err(format!("Nenhum app encontrado com a tag '{tag}'."));
+    }
+    for id in &targets {
+        stop_app_by_id(ctx, id)?;
+    }
+    Ok(targets)
+}
+
 fn get_keep_awake_status(ctx: &ApiContext) -> KeepAwakeStatus {
     ctx.caffeinate
         .lock()
@@ -372,13 +476,16 @@ fn handle_mcp(ctx: &ApiContext, body: &str) -> Value {
             "id": id,
             "result": {
                 "tools": [
-                    { "name": "list_apps", "description": "List all registered apps (including group) and their live status", "inputSchema": { "type": "object", "properties": {} } },
-                    { "name": "upsert_app", "description": "Create or update an app in Barão Launcher", "inputSchema": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "group": { "type": "string" }, "cwd": { "type": "string" }, "command": { "type": "string" }, "port": { "type": "integer" }, "url": { "type": "string" }, "autoOpen": { "type": "boolean" }, "autoStart": { "type": "boolean" } }, "required": ["name", "command"] } },
+                    { "name": "list_apps", "description": "List all registered apps (including group, tags, and custom order) and their live status", "inputSchema": { "type": "object", "properties": {} } },
+                    { "name": "upsert_app", "description": "Create or update an app in Barão Launcher", "inputSchema": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "group": { "type": "string" }, "tags": { "type": "array", "items": { "type": "string" } }, "cwd": { "type": "string" }, "command": { "type": "string" }, "port": { "type": "integer" }, "url": { "type": "string" }, "autoOpen": { "type": "boolean" }, "autoStart": { "type": "boolean" } }, "required": ["name", "command"] } },
+                    { "name": "reorder_apps", "description": "Reorder registered apps by passing orderedIds (unlisted IDs are preserved at the end)", "inputSchema": { "type": "object", "properties": { "orderedIds": { "type": "array", "items": { "type": "string" } } }, "required": ["orderedIds"] } },
                     { "name": "delete_app", "description": "Remove an app entry by id", "inputSchema": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] } },
                     { "name": "start_app", "description": "Start a registered app by id", "inputSchema": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] } },
                     { "name": "stop_app", "description": "Stop a running app and its process group by id", "inputSchema": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] } },
                     { "name": "start_group", "description": "Start all stopped apps belonging to a project group", "inputSchema": { "type": "object", "properties": { "group": { "type": "string" } }, "required": ["group"] } },
                     { "name": "stop_group", "description": "Stop all running apps belonging to a project group", "inputSchema": { "type": "object", "properties": { "group": { "type": "string" } }, "required": ["group"] } },
+                    { "name": "start_tag", "description": "Start all stopped apps matching a tag", "inputSchema": { "type": "object", "properties": { "tag": { "type": "string" } }, "required": ["tag"] } },
+                    { "name": "stop_tag", "description": "Stop all running apps matching a tag", "inputSchema": { "type": "object", "properties": { "tag": { "type": "string" } }, "required": ["tag"] } },
                     { "name": "discover_services", "description": "Inspect all active listening services and ports on the machine", "inputSchema": { "type": "object", "properties": {} } },
                     { "name": "get_app_logs", "description": "Read recent stdout/stderr logs of an app", "inputSchema": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] } },
                     { "name": "get_keep_awake", "description": "Get current Keep Awake status, mode, and remaining timer", "inputSchema": { "type": "object", "properties": {} } },
@@ -393,6 +500,10 @@ fn handle_mcp(ctx: &ApiContext, body: &str) -> Value {
                 "list_apps" => Ok(build_apps_json(ctx)),
                 "discover_services" => Ok(build_radar_json(ctx)),
                 "upsert_app" => upsert_app(ctx, args, None).map(|c| json!(c)),
+                "reorder_apps" => reorder_apps_by_ids(ctx, args).map(|list| {
+                    let ids: Vec<String> = list.into_iter().map(|c| c.id).collect();
+                    json!({ "ok": true, "orderedIds": ids })
+                }),
                 "delete_app" => {
                     let target = args["id"].as_str().unwrap_or("");
                     delete_app(ctx, target).map(|ok| json!({ "deleted": ok, "id": target }))
@@ -415,6 +526,14 @@ fn handle_mcp(ctx: &ApiContext, body: &str) -> Value {
                 "stop_group" => {
                     let group = args["group"].as_str().unwrap_or("");
                     stop_group_by_name(ctx, group).map(|ids| json!({ "group": group, "stopped": ids }))
+                }
+                "start_tag" => {
+                    let tag = args["tag"].as_str().unwrap_or("");
+                    start_tag_by_name(ctx, tag).map(|ids| json!({ "tag": tag, "started": ids }))
+                }
+                "stop_tag" => {
+                    let tag = args["tag"].as_str().unwrap_or("");
+                    stop_tag_by_name(ctx, tag).map(|ids| json!({ "tag": tag, "stopped": ids }))
                 }
                 "get_app_logs" => {
                     let target = args["id"].as_str().unwrap_or("");
@@ -473,6 +592,32 @@ fn handle_connection(mut stream: TcpStream, ctx: ApiContext) {
             let group = parsed["group"].as_str().unwrap_or("");
             match stop_group_by_name(&ctx, group) {
                 Ok(ids) => write_json(&mut stream, 200, json!({ "ok": true, "group": group, "stopped": ids })),
+                Err(e) => write_json(&mut stream, 400, json!({ "error": e })),
+            }
+        }
+        ("POST", "/api/tags/start") => {
+            let parsed: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+            let tag = parsed["tag"].as_str().unwrap_or("");
+            match start_tag_by_name(&ctx, tag) {
+                Ok(ids) => write_json(&mut stream, 200, json!({ "ok": true, "tag": tag, "started": ids })),
+                Err(e) => write_json(&mut stream, 400, json!({ "error": e })),
+            }
+        }
+        ("POST", "/api/tags/stop") => {
+            let parsed: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+            let tag = parsed["tag"].as_str().unwrap_or("");
+            match stop_tag_by_name(&ctx, tag) {
+                Ok(ids) => write_json(&mut stream, 200, json!({ "ok": true, "tag": tag, "stopped": ids })),
+                Err(e) => write_json(&mut stream, 400, json!({ "error": e })),
+            }
+        }
+        ("POST", "/api/apps/reorder") | ("PUT", "/api/apps/reorder") => {
+            let parsed: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+            match reorder_apps_by_ids(&ctx, &parsed) {
+                Ok(list) => {
+                    let ids: Vec<String> = list.into_iter().map(|c| c.id).collect();
+                    write_json(&mut stream, 200, json!({ "ok": true, "orderedIds": ids }))
+                }
                 Err(e) => write_json(&mut stream, 400, json!({ "error": e })),
             }
         }

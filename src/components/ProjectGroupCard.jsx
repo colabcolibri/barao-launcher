@@ -1,16 +1,32 @@
 import React, { useState } from 'react';
-import { Layers, ChevronDown, ChevronRight, Play, Square, RotateCw, Plus } from 'lucide-react';
+import {
+  Layers,
+  ChevronDown,
+  ChevronRight,
+  Play,
+  Square,
+  RotateCw,
+  Plus,
+  GripVertical
+} from 'lucide-react';
 import { AppCard } from './AppCard';
+import { DropIndicatorLine } from '../hooks/usePointerReorder';
 
 export function ProjectGroupCard({
   groupName,
+  entryKey,
+  topScope = 'project-top',
   apps,
   selectedAppId,
+  selectedTags = [],
   compact = false,
   busyId,
+  getItemDragProps,
+  getDragStatus,
   t,
   messages,
   onSelect,
+  onTagClick,
   onStart,
   onStop,
   onRestart,
@@ -29,14 +45,49 @@ export function ProjectGroupCard({
   const isGroupBusy = busyId === `group:${groupName}`;
   const defaultCwd = apps[0]?.cwd || '';
 
+  const outerDragProps = getItemDragProps
+    ? getItemDragProps({ scope: topScope, itemKey: entryKey, label: groupName })
+    : {};
+  const { isDragging, dropPosition } = getDragStatus
+    ? getDragStatus(topScope, entryKey)
+    : { isDragging: false, dropPosition: null };
+  const innerScope = `project:${groupName}`;
+
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-800/90 bg-slate-900/50">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 px-4 py-3">
-        <button
-          type="button"
+    <section
+      data-dnd-scope={outerDragProps['data-dnd-scope']}
+      data-dnd-key={outerDragProps['data-dnd-key']}
+      className={`relative rounded-xl border border-slate-800/90 bg-slate-900/50 transition-all ${
+        isDragging ? 'opacity-40 scale-[0.99]' : ''
+      }`}
+    >
+      <DropIndicatorLine position={dropPosition} />
+
+      <div
+        onPointerDown={outerDragProps.onPointerDown}
+        className={`group/header flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 px-3.5 py-3 ${
+          collapsed ? 'rounded-xl' : 'rounded-t-xl'
+        }`}
+      >
+        <div
+          role="button"
+          tabIndex={0}
           onClick={() => setCollapsed((v) => !v)}
-          className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setCollapsed((v) => !v);
+            }
+          }}
+          className="flex min-w-0 flex-1 items-center gap-2 text-left outline-none cursor-pointer"
         >
+          <span
+            data-drag-handle="true"
+            title={messages.actions.dragReorder}
+            className="flex shrink-0 items-center rounded-md p-1 text-slate-600 group-hover/header:text-slate-400 hover:bg-slate-800/80 hover:text-slate-200 cursor-grab active:cursor-grabbing transition-colors"
+          >
+            <GripVertical className="size-3.5" />
+          </span>
           {collapsed ? (
             <ChevronRight className="size-4 shrink-0 text-slate-500" />
           ) : (
@@ -55,9 +106,9 @@ export function ProjectGroupCard({
           >
             {t('launcher.groups.activeRatio', { active: activeCount, total: apps.length })}
           </span>
-        </button>
+        </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div data-no-drag="true" className="flex shrink-0 items-center gap-1.5">
           {hasStopped && (
             <button
               type="button"
@@ -103,25 +154,38 @@ export function ProjectGroupCard({
       </div>
 
       {!collapsed && (
-        <div className="divide-y divide-slate-800/60 border-t border-slate-800/70">
-          {apps.map((app) => (
-            <AppCard
-              key={app.id}
-              app={app}
-              variant="row"
-              compact={compact}
-              isSelected={selectedAppId === app.id}
-              isBusy={busyId === app.id || isGroupBusy}
-              messages={messages}
-              onSelect={onSelect}
-              onStart={onStart}
-              onStop={onStop}
-              onRestart={onRestart}
-              onOpenUrl={onOpenUrl}
-              onEdit={onEdit}
-              onDelete={onDelete}
-            />
-          ))}
+        <div className="divide-y divide-slate-800/60 overflow-hidden rounded-b-xl border-t border-slate-800/70">
+          {apps.map((app) => {
+            const rowDragProps = getItemDragProps
+              ? getItemDragProps({ scope: innerScope, itemKey: app.id, label: app.name })
+              : {};
+            const rowStatus = getDragStatus
+              ? getDragStatus(innerScope, app.id)
+              : { isDragging: false, dropPosition: null };
+            return (
+              <AppCard
+                key={app.id}
+                app={app}
+                variant="row"
+                compact={compact}
+                selectedTags={selectedTags}
+                isSelected={selectedAppId === app.id}
+                isBusy={busyId === app.id || isGroupBusy}
+                isDragging={rowStatus.isDragging}
+                dropPosition={rowStatus.dropPosition}
+                dragProps={rowDragProps}
+                messages={messages}
+                onSelect={onSelect}
+                onTagClick={onTagClick}
+                onStart={onStart}
+                onStop={onStop}
+                onRestart={onRestart}
+                onOpenUrl={onOpenUrl}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
+            );
+          })}
         </div>
       )}
     </section>

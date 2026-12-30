@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { getVersion } from '@tauri-apps/api/app';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { Toaster, toast } from 'sonner';
@@ -6,6 +6,7 @@ import { Header } from './components/Header';
 import { AppsToolbar } from './components/AppsToolbar';
 import { AppCard } from './components/AppCard';
 import { ProjectGroupCard } from './components/ProjectGroupCard';
+import { TagGroupCard } from './components/TagGroupCard';
 import { LogConsole } from './components/LogConsole';
 import { RadarTable } from './components/RadarTable';
 import { AppFormModal } from './components/AppFormModal';
@@ -13,13 +14,25 @@ import { ApiMcpModal } from './components/ApiMcpModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { useCaffeinate } from './hooks/useCaffeinate';
 import { useLauncherApps } from './hooks/useLauncherApps';
-import { filterApps, sortApps, groupApps, getUniqueGroups } from './utils/appFilters';
+import { DragGhostOverlay, usePointerReorder } from './hooks/usePointerReorder';
+import {
+  filterApps,
+  sortApps,
+  groupApps,
+  getUniqueGroups,
+  getTagStats,
+  normalizeTags,
+  reorderKeysList,
+  reorderSingleAppIds,
+  reorderProjectTopEntries
+} from './utils/appFilters';
 import { useI18n } from './i18n';
 
 const EMPTY_FORM = {
   id: '',
   name: '',
   group: '',
+  tags: [],
   cwd: '',
   command: 'pnpm start',
   port: 3333,
@@ -28,15 +41,32 @@ const EMPTY_FORM = {
   autoStart: false
 };
 
+function readStoredJsonArray(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function App() {
   const { locale, setLocale, t, messages } = useI18n();
   const m = messages.launcher;
 
   const [view, setView] = useState('apps');
-  const [appVersion, setAppVersion] = useState('0.1.0');
+  const [appVersion, setAppVersion] = useState('0.4.0');
   const [appsSearch, setAppsSearch] = useState('');
   const [activeOnly, setActiveOnly] = useState(false);
-  const [sortBy, setSortBy] = useState(() => localStorage.getItem('barao.apps.sortBy') || 'default');
+  const [selectedTags, setSelectedTags] = useState([]);
+  const [groupBy, setGroupBy] = useState(
+    () => localStorage.getItem('barao.apps.groupBy') || 'project'
+  );
+  const [sortBy, setSortBy] = useState(
+    () => localStorage.getItem('barao.apps.sortBy') || 'default'
+  );
+  const [tagOrder, setTagOrder] = useState(() => readStoredJsonArray('barao.apps.tagOrder'));
   const [radarSearch, setRadarSearch] = useState('');
   const [showSystemDaemons, setShowSystemDaemons] = useState(false);
   const [selectedLogId, setSelectedLogId] = useState(null);
@@ -57,6 +87,10 @@ export default function App() {
     startGroup,
     stopGroup,
     restartGroup,
+    startTag,
+    stopTag,
+    restartTag,
+    reorderApps,
     saveApp,
     deleteApp,
     clearLogs,
@@ -110,6 +144,8 @@ export default function App() {
     setForm({
       id: '',
       name: isGlobalTool ? svc.processName : folderName || `${svc.processName} (${svc.port})`,
+      group: '',
+      tags: svc.kind ? [svc.kind] : [],
       cwd: isGlobalTool ? '~' : svc.cwd || '~',
       command: svc.commandLine || svc.processName,
       port: svc.port,
@@ -120,10 +156,12 @@ export default function App() {
     setShowForm(true);
   }
 
-  async function handleSaveForm(e) {
-    e.preventDefault();
+  async function handleSaveForm(e, finalTagsOverride) {
+    e?.preventDefault?.();
+    const tags = normalizeTags(finalTagsOverride ?? form.tags);
     const payload = {
       ...form,
+      tags,
       id:
         form.id ||
         form.name
@@ -191,11 +229,36 @@ export default function App() {
     });
   }
 
+  function requestStopTag(tagKey, displayLabel, tagAppsList) {
+    const hasExternal = tagAppsList.some((a) => a.state === 'running_external');
+    if (!hasExternal) {
+      stopTag(tagKey, displayLabel);
+      return;
+    }
+    setConfirmState({
+      title: t('launcher.confirm.stopTagExternalTitle', { tag: displayLabel }),
+      description: m.confirm.stopTagExternalDesc,
+      confirmLabel: m.confirm.stopTagExternalAction,
+      onConfirm: async () => {
+        setConfirmState(null);
+        await stopTag(tagKey, displayLabel);
+      }
+    });
+  }
+
   function handleAddServiceToGroup(groupName, cwd) {
     setForm({
       ...EMPTY_FORM,
       group: groupName,
       cwd: cwd || ''
+    });
+    setShowForm(true);
+  }
+
+  function handleAddServiceToTag(initialTags) {
+    setForm({
+      ...EMPTY_FORM,
+      tags: initialTags
     });
     setShowForm(true);
   }
@@ -213,18 +276,83 @@ export default function App() {
     });
   }
 
-  const handleSortChange = (next) => {
+  const handleSortChange = useCallback((next) => {
     setSortBy(next);
     localStorage.setItem('barao.apps.sortBy', next);
-  };
+  }, []);
+
+  const handleGroupByChange = useCallback((next) => {
+    setGroupBy(next);
+    localStorage.setItem('barao.apps.groupBy', next);
+  }, []);
+
+  const handleToggleTagFilter = useCallback((tagKey) => {
+    setSelectedTags((prev) =>
+      prev.includes(tagKey) ? prev.filter((k) => k !== tagKey) : [...prev, tagKey]
+    );
+  }, []);
+
+  const tagStats = useMemo(() => getTagStats(apps, tagOrder), [apps, tagOrder]);
+
+  // Keep selectedTags clean if a tag was deleted from all apps
+  useEffect(() => {
+    if (selectedTags.length === 0) return;
+    const validKeys = new Set(tagStats.tags.map((t) => t.key));
+    if (tagStats.untaggedCount > 0) validKeys.add('__untagged__');
+    setSelectedTags((prev) => {
+      const filtered = prev.filter((k) => validKeys.has(k));
+      return filtered.length === prev.length ? prev : filtered;
+    });
+  }, [tagStats, selectedTags.length]);
 
   const visibleApps = useMemo(
-    () => sortApps(filterApps(apps, { search: appsSearch, activeOnly }), sortBy),
-    [apps, appsSearch, activeOnly, sortBy]
+    () =>
+      sortApps(
+        filterApps(apps, { search: appsSearch, activeOnly, selectedTags }),
+        sortBy
+      ),
+    [apps, appsSearch, activeOnly, selectedTags, sortBy]
   );
 
-  const groupedEntries = useMemo(() => groupApps(visibleApps), [visibleApps]);
+  const groupedEntries = useMemo(
+    () => groupApps(visibleApps, { groupBy, tagOrder }),
+    [visibleApps, groupBy, tagOrder]
+  );
   const existingGroups = useMemo(() => getUniqueGroups(apps), [apps]);
+
+  const handlePointerReorder = useCallback(
+    ({ scope, sourceKey, targetKey, position }) => {
+      if (scope === 'tag-sections') {
+        const allSectionKeys = groupApps(apps, { groupBy: 'tag', tagOrder }).map((e) => e.tagKey);
+        const mergedKeys = [
+          ...allSectionKeys,
+          ...tagOrder.filter((k) => !allSectionKeys.includes(k))
+        ];
+        const nextTagOrder = reorderKeysList(mergedKeys, sourceKey, targetKey, position);
+        setTagOrder(nextTagOrder);
+        localStorage.setItem('barao.apps.tagOrder', JSON.stringify(nextTagOrder));
+        return;
+      }
+
+      const baseApps = sortBy === 'default' ? apps : sortApps(apps, sortBy);
+      if (sortBy !== 'default') {
+        handleSortChange('default');
+        toast.info(m.toasts.switchedToCustomOrder);
+      }
+
+      const nextIds =
+        scope === 'project-top'
+          ? reorderProjectTopEntries(baseApps, sourceKey, targetKey, position)
+          : reorderSingleAppIds(baseApps, sourceKey, targetKey, position);
+
+      reorderApps(nextIds);
+    },
+    [apps, tagOrder, sortBy, handleSortChange, m.toasts.switchedToCustomOrder, reorderApps]
+  );
+
+  const { dragState, getItemDragProps, getDragStatus } = usePointerReorder({
+    onReorder: handlePointerReorder
+  });
 
   const filteredRadar = useMemo(() => {
     const q = radarSearch.trim().toLowerCase();
@@ -244,6 +372,8 @@ export default function App() {
 
   const activeCount = apps.filter((a) => a.state !== 'stopped').length;
   const selectedApp = apps.find((a) => a.id === selectedLogId) || null;
+  const hasAnyFilter = Boolean(appsSearch || activeOnly || selectedTags.length > 0);
+  const singleTopScope = groupBy === 'none' ? 'flat' : 'project-top';
 
   return (
     <div className="flex h-screen flex-col overflow-x-hidden bg-slate-950 text-slate-100">
@@ -275,8 +405,14 @@ export default function App() {
               activeOnly={activeOnly}
               onToggleActiveOnly={setActiveOnly}
               activeCount={activeCount}
+              groupBy={groupBy}
+              onGroupByChange={handleGroupByChange}
               sortBy={sortBy}
               onSortChange={handleSortChange}
+              tagStats={tagStats}
+              selectedTags={selectedTags}
+              onToggleTag={handleToggleTagFilter}
+              onClearTags={() => setSelectedTags([])}
               onNewApp={() => {
                 setForm(EMPTY_FORM);
                 setShowForm(true);
@@ -295,12 +431,13 @@ export default function App() {
                 <p className="text-sm text-slate-400">
                   {apps.length === 0 ? m.appsToolbar.emptyAll : m.appsToolbar.emptyFiltered}
                 </p>
-                {(appsSearch || activeOnly) && (
+                {hasAnyFilter && (
                   <button
                     type="button"
                     onClick={() => {
                       setAppsSearch('');
                       setActiveOnly(false);
+                      setSelectedTags([]);
                     }}
                     className="mt-3 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition-colors cursor-pointer"
                   >
@@ -312,57 +449,115 @@ export default function App() {
               <div
                 className={
                   selectedApp
-                    ? 'space-y-2.5 overflow-y-auto pr-1 lg:col-span-6'
-                    : 'mx-auto w-full max-w-5xl space-y-2.5 pb-4'
+                    ? 'space-y-2.5 overflow-y-auto pr-1 py-1 lg:col-span-6'
+                    : 'mx-auto w-full max-w-5xl space-y-2.5 py-1 pb-4'
                 }
               >
-                {groupedEntries.map((entry) =>
-                  entry.type === 'group' ? (
-                    <ProjectGroupCard
-                      key={entry.key}
-                      groupName={entry.groupName}
-                      apps={entry.apps}
-                      selectedAppId={selectedApp?.id}
-                      compact={Boolean(selectedApp)}
-                      busyId={busyId}
-                      t={t}
-                      messages={m}
-                      onSelect={setSelectedLogId}
-                      onStart={startApp}
-                      onStop={requestStop}
-                      onRestart={restartApp}
-                      onOpenUrl={openUrl}
-                      onEdit={(a) => {
-                        setForm({ ...EMPTY_FORM, ...a });
-                        setShowForm(true);
-                      }}
-                      onDelete={requestDelete}
-                      onStartGroup={startGroup}
-                      onStopGroup={requestStopGroup}
-                      onRestartGroup={restartGroup}
-                      onAddServiceToGroup={handleAddServiceToGroup}
-                    />
-                  ) : (
+                {groupedEntries.map((entry) => {
+                  if (entry.type === 'group') {
+                    return (
+                      <ProjectGroupCard
+                        key={entry.key}
+                        entryKey={entry.key}
+                        topScope="project-top"
+                        groupName={entry.groupName}
+                        apps={entry.apps}
+                        selectedAppId={selectedApp?.id}
+                        selectedTags={selectedTags}
+                        compact={Boolean(selectedApp)}
+                        busyId={busyId}
+                        getItemDragProps={getItemDragProps}
+                        getDragStatus={getDragStatus}
+                        t={t}
+                        messages={m}
+                        onSelect={setSelectedLogId}
+                        onTagClick={handleToggleTagFilter}
+                        onStart={startApp}
+                        onStop={requestStop}
+                        onRestart={restartApp}
+                        onOpenUrl={openUrl}
+                        onEdit={(a) => {
+                          setForm({ ...EMPTY_FORM, ...a, tags: a.tags || [] });
+                          setShowForm(true);
+                        }}
+                        onDelete={requestDelete}
+                        onStartGroup={startGroup}
+                        onStopGroup={requestStopGroup}
+                        onRestartGroup={restartGroup}
+                        onAddServiceToGroup={handleAddServiceToGroup}
+                      />
+                    );
+                  }
+
+                  if (entry.type === 'tag') {
+                    return (
+                      <TagGroupCard
+                        key={entry.key}
+                        tagKey={entry.tagKey}
+                        tagName={entry.tagName}
+                        isUntagged={entry.isUntagged}
+                        apps={entry.apps}
+                        selectedAppId={selectedApp?.id}
+                        selectedTags={selectedTags}
+                        compact={Boolean(selectedApp)}
+                        busyId={busyId}
+                        getItemDragProps={getItemDragProps}
+                        getDragStatus={getDragStatus}
+                        t={t}
+                        messages={m}
+                        onSelect={setSelectedLogId}
+                        onTagClick={handleToggleTagFilter}
+                        onStart={startApp}
+                        onStop={requestStop}
+                        onRestart={restartApp}
+                        onOpenUrl={openUrl}
+                        onEdit={(a) => {
+                          setForm({ ...EMPTY_FORM, ...a, tags: a.tags || [] });
+                          setShowForm(true);
+                        }}
+                        onDelete={requestDelete}
+                        onStartTag={startTag}
+                        onStopTag={requestStopTag}
+                        onRestartTag={restartTag}
+                        onAddServiceToTag={handleAddServiceToTag}
+                      />
+                    );
+                  }
+
+                  const cardDragProps = getItemDragProps({
+                    scope: singleTopScope,
+                    itemKey: entry.app.id,
+                    label: entry.app.name
+                  });
+                  const cardStatus = getDragStatus(singleTopScope, entry.app.id);
+
+                  return (
                     <AppCard
                       key={entry.key}
                       app={entry.app}
                       compact={Boolean(selectedApp)}
+                      showGroupBadge={groupBy === 'none'}
+                      selectedTags={selectedTags}
                       isSelected={selectedApp?.id === entry.app.id}
                       isBusy={busyId === entry.app.id}
+                      isDragging={cardStatus.isDragging}
+                      dropPosition={cardStatus.dropPosition}
+                      dragProps={cardDragProps}
                       messages={m}
                       onSelect={setSelectedLogId}
+                      onTagClick={handleToggleTagFilter}
                       onStart={startApp}
                       onStop={requestStop}
                       onRestart={restartApp}
                       onOpenUrl={openUrl}
                       onEdit={(a) => {
-                        setForm({ ...EMPTY_FORM, ...a });
+                        setForm({ ...EMPTY_FORM, ...a, tags: a.tags || [] });
                         setShowForm(true);
                       }}
                       onDelete={requestDelete}
                     />
-                  )
-                )}
+                  );
+                })}
               </div>
             )}
 
@@ -394,6 +589,7 @@ export default function App() {
         open={showForm}
         form={form}
         existingGroups={existingGroups}
+        existingTags={tagStats.tags}
         onChange={setForm}
         onPickFolder={handlePickFolder}
         onClose={() => setShowForm(false)}
@@ -417,6 +613,7 @@ export default function App() {
         onCancel={() => setConfirmState(null)}
       />
 
+      <DragGhostOverlay dragState={dragState} />
       <Toaster richColors theme="dark" position="bottom-right" />
     </div>
   );

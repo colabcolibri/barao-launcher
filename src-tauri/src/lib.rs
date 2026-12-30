@@ -8,7 +8,7 @@ mod system_ops;
 use caffeinate::{CaffeinateManager, CaffeinateState, KeepAwakeMode, KeepAwakeStatus};
 use config_store::{load_configs, save_configs};
 use mcp_api::{start_local_api_server, ApiContext};
-use models::{AppConfig, AppStatus, DiscoveredService};
+use models::{apply_reorder, matches_tag, normalize_tags, AppConfig, AppStatus, DiscoveredService};
 use process_manager::{
     push_log, spawn_managed_app, spawn_managed_app_with_options, stop_all_managed, LauncherState,
 };
@@ -173,6 +173,7 @@ fn get_apps_status(state: State<LauncherState>) -> Vec<AppStatus> {
                 auto_open: cfg.auto_open,
                 auto_start: cfg.auto_start,
                 group: cfg.group,
+                tags: cfg.tags,
                 state: state_str,
                 pid,
                 pgid,
@@ -183,10 +184,12 @@ fn get_apps_status(state: State<LauncherState>) -> Vec<AppStatus> {
 }
 
 #[tauri::command]
-fn save_app_config(state: State<LauncherState>, config: AppConfig) -> Result<Vec<AppConfig>, String> {
+fn save_app_config(state: State<LauncherState>, mut config: AppConfig) -> Result<Vec<AppConfig>, String> {
     if config.name.trim().is_empty() || config.command.trim().is_empty() {
         return Err("Preencha nome e comando.".into());
     }
+    config.group = config.group.trim().to_string();
+    config.tags = normalize_tags(config.tags);
     let mut configs = state.configs.lock().map_err(|e| e.to_string())?;
     if let Some(existing) = configs.iter_mut().find(|c| c.id == config.id) {
         *existing = config;
@@ -195,6 +198,21 @@ fn save_app_config(state: State<LauncherState>, config: AppConfig) -> Result<Vec
     }
     save_configs(&configs);
     Ok(configs.clone())
+}
+
+#[tauri::command]
+fn reorder_apps(
+    app_handle: AppHandle,
+    state: State<LauncherState>,
+    ordered_ids: Vec<String>,
+) -> Result<Vec<AppConfig>, String> {
+    let mut configs = state.configs.lock().map_err(|e| e.to_string())?;
+    apply_reorder(&mut configs, &ordered_ids);
+    save_configs(&configs);
+    let cloned = configs.clone();
+    drop(configs);
+    let _ = app_handle.emit("apps-updated", ());
+    Ok(cloned)
 }
 
 #[tauri::command]
@@ -296,6 +314,49 @@ fn start_group(app_handle: AppHandle, state: State<LauncherState>, group: String
 fn stop_group(app_handle: AppHandle, state: State<LauncherState>, group: String) -> Result<(), String> {
     let configs = state.configs.lock().map_err(|e| e.to_string())?.clone();
     for cfg in configs.iter().filter(|c| c.group.trim() == group.trim()) {
+        stop_app_internal(&app_handle, &state, &cfg.id)?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn start_tag(app_handle: AppHandle, state: State<LauncherState>, tag: String) -> Result<(), String> {
+    let configs = state.configs.lock().map_err(|e| e.to_string())?.clone();
+    let targets: Vec<String> = configs
+        .iter()
+        .filter(|c| matches_tag(&c.tags, &tag))
+        .map(|c| c.id.clone())
+        .collect();
+
+    for id in targets {
+        let already_managed = state
+            .processes
+            .lock()
+            .map(|p| p.contains_key(&id))
+            .unwrap_or(false);
+        let port_open = configs
+            .iter()
+            .find(|c| c.id == id)
+            .map(|c| c.port > 0 && is_port_open(c.port))
+            .unwrap_or(false);
+        if !already_managed && !port_open {
+            spawn_managed_app_with_options(
+                &app_handle,
+                &configs,
+                &state.processes,
+                &state.logs,
+                &id,
+                true,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn stop_tag(app_handle: AppHandle, state: State<LauncherState>, tag: String) -> Result<(), String> {
+    let configs = state.configs.lock().map_err(|e| e.to_string())?.clone();
+    for cfg in configs.iter().filter(|c| matches_tag(&c.tags, &tag)) {
         stop_app_internal(&app_handle, &state, &cfg.id)?;
     }
     Ok(())
@@ -480,11 +541,14 @@ pub fn run() {
             discover_running_services,
             kill_system_pid,
             save_app_config,
+            reorder_apps,
             delete_app_config,
             start_app,
             stop_app,
             start_group,
             stop_group,
+            start_tag,
+            stop_tag,
             open_app_url,
             clear_app_logs,
             get_caffeinate_status,
